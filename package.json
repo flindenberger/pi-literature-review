@@ -75,15 +75,11 @@
     "unpdf": "1.8.0"
   },
   "devDependencies": {
-    "@earendil-works/pi-ai": "^1.5.0",
-    "@earendil-works/pi-coding-agent": "^1.5.0",
-    "@earendil-works/pi-tui": "^1.5.0",
+    "@earendil-works/pi-ai": "^1.8.0",
+    "@earendil-works/pi-coding-agent": "^1.8.0",
+    "@earendil-works/pi-tui": "^1.8.0",
     "@types/node": "^26.2.0",
     "typebox": "^1.1.38",
     "typescript": "^7.0.2"
-  },
-  "overrides": {
-    "minimatch": "^11.0.7",
-    "cross-spawn": "^7.1.0"
   }
 }

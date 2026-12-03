@@ -6,6 +6,12 @@ All notable changes to this package are listed here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- Terminal dialogs: capital letters and shifted characters (such as `"`
+  and `:`) are typed in terminals that send them as key codes, such as
+  GNOME Terminal.
+
 ## [0.5.1] - 2026-12-02
 
 Search by journal and by lists of DOIs, and a fix for libraries with a

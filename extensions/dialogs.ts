@@ -191,7 +191,7 @@ async function wizardOverlay(
 	steps: WizardStepDef[],
 	options?: WizardOptions,
 ): Promise<WizardResult | null | undefined> {
-	const { Key, matchesKey } = await import("@earendil-works/pi-tui");
+	const { Key, matchesKey, decodePrintableKey } = await import("@earendil-works/pi-tui");
 	return await ctx.ui.custom<WizardResult | null>(
 		(tui, theme, _keybindings, done) => {
 			let state = initWizard(steps, options);
@@ -428,6 +428,10 @@ async function wizardOverlay(
 					// (sanitizeInput handles pasted newlines per step kind);
 					// everywhere else a paste stays ignored like unmatched input.
 					const pasted = onText ? pasteText(data) : null;
+					// Some terminals send shifted characters (R, ", :) as an escape
+					// sequence; pi-tui turns it back into the character. Older pi
+					// versions do not export the decoder: plain input still types.
+					const typed = decodePrintableKey?.(data) ?? (data.startsWith("\x1b") ? undefined : data);
 					const event: WizardEvent | null = pasted !== null ? { kind: "input", chars: pasted }
 						: matchesKey(data, Key.escape) || matchesKey(data, Key.ctrl("c")) ? "cancel"
 						: matchesKey(data, Key.enter) ? "confirm"
@@ -435,9 +439,9 @@ async function wizardOverlay(
 						: matchesKey(data, Key.right) || matchesKey(data, Key.tab) ? "right"
 						: matchesKey(data, Key.up) ? "up"
 						: matchesKey(data, Key.down) ? "down"
-						: onText && (data === "\x7f" || data === "\b" || data === "\x08") ? "backspace"
-						: onText && !data.startsWith("\x1b") ? { kind: "input", chars: data }
-						: data === " " ? "toggle"
+						: onText && (data === "\x7f" || data === "\b" || matchesKey(data, Key.backspace) || matchesKey(data, Key.shift("backspace"))) ? "backspace"
+						: onText && typed !== undefined ? { kind: "input", chars: typed }
+						: typed === " " ? "toggle"
 						: null;
 					if (!event) return;
 					const step = reduceWizard(state, event);
