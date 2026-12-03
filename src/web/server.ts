@@ -34,6 +34,7 @@ import {
 	isPlausibleMailto,
 	lastDownloadDir,
 	llmConfig,
+	outerFolders,
 	pdfFolders,
 	rememberDownloadDir,
 	removePdfFolder,
@@ -662,7 +663,7 @@ export async function startWebServer(options: WebServerOptions): Promise<WebServ
 			folderLookedAt.delete(folder);
 			renamed.push({ from: folder, to: found });
 		}
-		return { missing: pdfFolders().filter((folder) => !isDir(folder)), renamed };
+		return { missing: outerFolders(pdfFolders()).filter((folder) => !isDir(folder)), renamed };
 	};
 
 	/** Copy one PDF into the inbox ("Added Documents"). A PDF the library already
@@ -3128,7 +3129,7 @@ export async function startWebServer(options: WebServerOptions): Promise<WebServ
 		/* ---- folders: the user's PDF folders and the folder window ---- */
 		if (route === "GET /api/folders") {
 			const folderState = healFolders();
-			return json(res, 200, { missingFolders: folderState.missing, renamedFolders: folderState.renamed, pdfFolders: pdfFolders(), lastDownloadDir: lastDownloadDir(), store: root, workHome: workHome(root), workMoved: workHome(root) !== root, canPick: deps.canPickFolder() });
+			return json(res, 200, { missingFolders: folderState.missing, renamedFolders: folderState.renamed, pdfFolders: outerFolders(pdfFolders()), lastDownloadDir: lastDownloadDir(), store: root, workHome: workHome(root), workMoved: workHome(root) !== root, canPick: deps.canPickFolder() });
 		}
 		if (route === "POST /api/folders/pick") {
 			// The window opens on this machine and waits for the user.

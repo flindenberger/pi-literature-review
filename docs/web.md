@@ -230,7 +230,7 @@ Several selected papers share one folder for notes and notebooks (`<store>/colle
 
 Under **Summarize & synthesize**, order: tree, **+ Add folder**, find box.
 
-- Tree: each PDF folder with its subfolders, a legacy `lit-selection/`, and last **Added Documents** (`inbox/`). Counts per folder.
+- Tree: each PDF folder with its subfolders (a PDF folder inside another one is listed there), a legacy `lit-selection/`, and last **Added Documents** (`inbox/`). Counts per folder.
 - Hover on a folder: show in the file manager, trash (removes it from the library; files stay; a folder read automatically is remembered as ignored).
 - A paper reads "year authors · title", else its file name. Hover shows a small bar just right of the sidebar, level with the row, so the title keeps its width. It holds the four buttons of the selection menu and the paper info: **AI paper chat** (the PDF and its newest chat), **AI paper report** (no report yet: a new chat over this paper that writes one; with a report: opens the newest one as a window, a new one comes from the **Report** button in its chat), **Open notes editor**, **Open notebook**, **i** (paper info, also in the PDF panel head; not shown on the bar of a selection). A green dot in a button: the paper already has chats, a report, notes or a notebook. A paper report that finishes while another view is open is announced by a short note ("Paper report ready: Vos 2019"). A cut-off title shows in full after the pointer rests on the row for 1.5 s.
 - A click on a paper title opens the PDF and continues its newest chat; without one, a new chat starts.

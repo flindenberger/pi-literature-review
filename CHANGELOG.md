@@ -11,6 +11,8 @@ All notable changes to this package are listed here. The format follows
 - Terminal dialogs: capital letters and shifted characters (such as `"`
   and `:`) are typed in terminals that send them as key codes, such as
   GNOME Terminal.
+- Library: a PDF folder inside another PDF folder (such as a download
+  folder) is listed as its subfolder, not a second time at the top.
 
 ## [0.5.1] - 2026-12-02
 

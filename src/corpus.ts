@@ -31,7 +31,7 @@ import {
 	verifiedPhraseWords,
 } from "./extract.ts";
 import { identifierSlug, loadSidecarIndex, paperFilename, parseIdentifier, type SidecarEntry } from "./selection.ts";
-import { ignoredFolders, pdfFolders } from "./config.ts";
+import { ignoredFolders, outerFolders, pdfFolders } from "./config.ts";
 import { flatPdfs, inboxDir, pdfBase, readTwin, walkPdfs } from "./library.ts";
 import { storePlaces } from "./store.ts";
 import { viewerPageTexts } from "./pdfjs-find.ts";
@@ -226,7 +226,9 @@ export function libraryFiles(root: string, options: LibrarySourceOptions = {}): 
 		if (walk.truncated) truncated.push(folder);
 		add(folder, walk.files);
 	}
-	return { files, dirs, truncated };
+	// A PDF folder inside another one is listed as that folder's subfolder.
+	const outer = new Set(outerFolders(dirs.filter((dir) => folders.includes(dir))));
+	return { files, dirs: dirs.filter((dir) => !folders.includes(dir) || outer.has(dir)), truncated };
 }
 
 /** The records of the saved searches and their file names, kept while

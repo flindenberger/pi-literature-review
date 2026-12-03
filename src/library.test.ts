@@ -91,6 +91,14 @@ assert.equal(lastDownloadDir(), join(tmp, "Downloads"));
 assert.deepEqual(pdfFolders(), [papers, join(tmp, "Downloads")]);
 removePdfFolder(papers);
 assert.deepEqual(pdfFolders(), [join(tmp, "Downloads")]);
+// Removing a folder takes the PDF folders inside it along, not a
+// neighbour whose name starts the same.
+addPdfFolder(papers);
+addPdfFolder(join(papers, "Rivers"));
+addPdfFolder(`${papers}_2`);
+removePdfFolder(papers);
+assert.deepEqual(pdfFolders(), [join(tmp, "Downloads"), `${papers}_2`]);
+removePdfFolder(`${papers}_2`);
 assert.deepEqual(pdfFolders({ PI_LITERATURE_REVIEW_PDF_FOLDERS: "" }), []);
 assert.deepEqual(pdfFolders({ PI_LITERATURE_REVIEW_PDF_FOLDERS: `${papers}${process.platform === "win32" ? ";" : ":"}${papers}` }), [papers]);
 
@@ -110,6 +118,9 @@ assert.deepEqual(libraryFiles(root, { cwd: legacy, folders: [] }).dirs, [inboxDi
 {
 	const nested = libraryFiles(root, { cwd: join(tmp, "elsewhere"), folders: [papers, join(papers, "Rivers")] });
 	assert.deepEqual(nested.files.sort(), neutral);
+	// Listed as a subfolder of the outer one, in either order.
+	assert.deepEqual(nested.dirs.filter((dir) => dir !== inboxDir(root)), [papers]);
+	assert.deepEqual(libraryFiles(root, { cwd: join(tmp, "elsewhere"), folders: [join(papers, "Rivers"), papers] }).dirs.filter((dir) => dir !== inboxDir(root)), [papers]);
 	assert.equal(matchLibrary(root, () => {}, { cwd: join(tmp, "elsewhere"), folders: [papers, join(papers, "Rivers")] }).shadowed?.length ?? 0, 0);
 }
 addPdfFolder(join(legacy, "lit-selection"));

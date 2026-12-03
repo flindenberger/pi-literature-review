@@ -409,6 +409,13 @@ export function pdfFolders(
 	return [...new Set(list.filter((entry) => typeof entry === "string" && entry.trim()).map((entry) => resolve(entry.trim())))];
 }
 
+/** The folders that lie in none of the others: a folder inside another
+ * one is shown as its subfolder, not as a folder of its own. */
+export function outerFolders(folders: string[]): string[] {
+	const inside = (dir: string, folder: string) => dir !== folder && dir.startsWith(folder.endsWith(sep) ? folder : folder + sep);
+	return folders.filter((dir) => !folders.some((folder) => inside(dir, folder)));
+}
+
 /** Add a folder to the stored PDF folders (no-op when it is there). */
 export function addPdfFolder(folder: string): string[] {
 	const path = resolve(folder);
@@ -420,12 +427,13 @@ export function addPdfFolder(folder: string): string[] {
 }
 
 /** Take a folder out of the library; its files stay untouched. A PDF
- * folder leaves the list; a folder the library read on its own (legacy
+ * folder leaves the list, with the PDF folders inside it (shown as its
+ * subfolders); a folder the library read on its own (legacy
  * places) is remembered as ignored. */
 export function removePdfFolder(folder: string): string[] {
 	const path = resolve(folder);
 	const list = pdfFolders({}, loadStoredConfig());
-	if (list.includes(path)) updateStoredConfig({ pdfFolders: list.filter((entry) => entry !== path) });
+	if (list.includes(path)) updateStoredConfig({ pdfFolders: list.filter((entry) => entry !== path && outerFolders([path, entry]).includes(entry)) });
 	else updateStoredConfig({ ignoredFolders: [...new Set([...ignoredFolders(), path])] });
 	return pdfFolders({}, loadStoredConfig());
 }
