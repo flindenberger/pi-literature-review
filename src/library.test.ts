@@ -99,6 +99,22 @@ addPdfFolder(`${papers}_2`);
 removePdfFolder(papers);
 assert.deepEqual(pdfFolders(), [join(tmp, "Downloads"), `${papers}_2`]);
 removePdfFolder(`${papers}_2`);
+// Windows ignores upper and lower case in paths; other systems do not.
+{
+	const { outerFolders } = await import("./config.ts");
+	const platform = Object.getOwnPropertyDescriptor(process, "platform")!;
+	const spellings = [join(tmp, "Case"), join(tmp, "case"), join(tmp, "case", "Sub")];
+	const stored = { pdfFolders: spellings };
+	try {
+		Object.defineProperty(process, "platform", { ...platform, value: "win32" });
+		assert.deepEqual(pdfFolders({}, stored), [spellings[0], spellings[2]]);
+		assert.deepEqual(outerFolders(pdfFolders({}, stored)), [spellings[0]]);
+		Object.defineProperty(process, "platform", { ...platform, value: "linux" });
+		assert.deepEqual(outerFolders(pdfFolders({}, stored)), [spellings[0], spellings[1]]);
+	} finally {
+		Object.defineProperty(process, "platform", platform);
+	}
+}
 assert.deepEqual(pdfFolders({ PI_LITERATURE_REVIEW_PDF_FOLDERS: "" }), []);
 assert.deepEqual(pdfFolders({ PI_LITERATURE_REVIEW_PDF_FOLDERS: `${papers}${process.platform === "win32" ? ";" : ":"}${papers}` }), [papers]);
 

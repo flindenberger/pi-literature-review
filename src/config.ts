@@ -395,6 +395,11 @@ export function chatModel(
 
 /* ---------------- folders ---------------- */
 
+/** A path as a comparison key: Windows ignores upper and lower case. */
+export function pathKey(path: string): string {
+	return process.platform === "win32" ? path.toLowerCase() : path;
+}
+
 /** The user's PDF folders as absolute paths, without duplicates.
  * PI_LITERATURE_REVIEW_PDF_FOLDERS (path-delimiter separated, ":" or ";")
  * replaces the stored list when set. */
@@ -406,14 +411,18 @@ export function pdfFolders(
 	const list = fromEnv !== undefined
 		? fromEnv.split(delimiter)
 		: Array.isArray(stored.pdfFolders) ? stored.pdfFolders : [];
-	return [...new Set(list.filter((entry) => typeof entry === "string" && entry.trim()).map((entry) => resolve(entry.trim())))];
+	const seen = new Set<string>();
+	return list.filter((entry) => typeof entry === "string" && entry.trim()).map((entry) => resolve(entry.trim())).filter((entry) => {
+		const key = pathKey(entry);
+		return !seen.has(key) && Boolean(seen.add(key));
+	});
 }
 
 /** The folders that lie in none of the others: a folder inside another
  * one is shown as its subfolder, not as a folder of its own. */
 export function outerFolders(folders: string[]): string[] {
 	const inside = (dir: string, folder: string) => dir !== folder && dir.startsWith(folder.endsWith(sep) ? folder : folder + sep);
-	return folders.filter((dir) => !folders.some((folder) => inside(dir, folder)));
+	return folders.filter((dir) => !folders.some((folder) => inside(pathKey(dir), pathKey(folder))));
 }
 
 /** Add a folder to the stored PDF folders (no-op when it is there). */

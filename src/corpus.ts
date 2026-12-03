@@ -31,7 +31,7 @@ import {
 	verifiedPhraseWords,
 } from "./extract.ts";
 import { identifierSlug, loadSidecarIndex, paperFilename, parseIdentifier, type SidecarEntry } from "./selection.ts";
-import { ignoredFolders, outerFolders, pdfFolders } from "./config.ts";
+import { ignoredFolders, outerFolders, pathKey, pdfFolders } from "./config.ts";
 import { flatPdfs, inboxDir, pdfBase, readTwin, walkPdfs } from "./library.ts";
 import { storePlaces } from "./store.ts";
 import { viewerPageTexts } from "./pdfjs-find.ts";
@@ -189,7 +189,8 @@ export interface LibrarySourceOptions {
 
 /** True when `dir` is `folder` or lies below it (both resolved). */
 function isWithin(dir: string, folder: string): boolean {
-	return dir === folder || dir.startsWith(folder.endsWith(sep) ? folder : folder + sep);
+	const [path, parent] = [pathKey(dir), pathKey(folder)];
+	return path === parent || path.startsWith(parent.endsWith(sep) ? parent : parent + sep);
 }
 
 /** Every PDF of the library in source order (library.ts): legacy places
@@ -207,7 +208,7 @@ export function libraryFiles(root: string, options: LibrarySourceOptions = {}): 
 		if (!found.length) return;
 		dirs.push(dir);
 		for (const file of found) {
-			const key = resolve(file);
+			const key = pathKey(resolve(file));
 			if (taken.has(key)) continue;
 			taken.add(key);
 			files.push(file);
@@ -220,7 +221,9 @@ export function libraryFiles(root: string, options: LibrarySourceOptions = {}): 
 	const covered = (dir: string) => folders.some((folder) => isWithin(resolve(dir), resolve(folder)));
 	for (const dir of papersDirs(root, cwd)) if (!ignored.has(dir) && !covered(dir)) add(dir, flatPdfs(dir));
 	add(inboxDir(root), flatPdfs(inboxDir(root)));
-	for (const folder of folders) {
+	// Outer folders first: their files carry the spelling of the outer path,
+	// under which the library lists them.
+	for (const folder of new Set([...outerFolders(folders), ...folders])) {
 		if (dirs.includes(folder)) continue;
 		const walk = walkPdfs(folder);
 		if (walk.truncated) truncated.push(folder);
