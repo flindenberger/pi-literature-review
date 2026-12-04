@@ -46,6 +46,30 @@ export async function lookupOrcidEmployments(orcid: string, signal?: AbortSignal
 	return currentEmployments(await response.json());
 }
 
+/** The DOIs in an ORCID works answer, lower case. Pure. */
+export function orcidDois(data: unknown): Set<string> {
+	const dois = new Set<string>();
+	for (const group of ((data as Record<string, any>)?.group ?? []) as Array<Record<string, any>>) {
+		for (const entry of (group?.["external-ids"]?.["external-id"] ?? []) as Array<Record<string, any>>) {
+			if (entry?.["external-id-type"] !== "doi" || typeof entry["external-id-value"] !== "string") continue;
+			dois.add(entry["external-id-value"].trim().toLowerCase().replace(/^https?:\/\/(dx\.)?doi\.org\//, ""));
+		}
+	}
+	return dois;
+}
+
+/** The DOIs a researcher lists among their own works. */
+export async function lookupOrcidDois(orcid: string, signal?: AbortSignal): Promise<Set<string>> {
+	if (!/^\d{4}-\d{4}-\d{4}-\d{3}[\dX]$/.test(orcid)) return new Set();
+	const response = await fetch(`https://pub.orcid.org/v3.0/${orcid}/works`, {
+		headers: { Accept: "application/json", ...userAgentHeader(true) },
+		signal,
+	});
+	if (response.status === 404) return new Set();
+	if (!response.ok) throw new Error(`pub.orcid.org answered HTTP ${response.status}`);
+	return orcidDois(await response.json());
+}
+
 export interface OrcidPerson {
 	orcid: string;
 	names: string[];

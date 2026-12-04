@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { currentEmployments, orcidPeople } from "./orcid.ts";
+import { currentEmployments, orcidDois, orcidPeople } from "./orcid.ts";
 
 // Only entries without an end date count, newest start first; the shape
 // follows pub.orcid.org/v3.0/<id>/employments.
@@ -33,4 +33,10 @@ assert.deepEqual(orcidPeople({ "expanded-result": [
 	{ orcid: "0000-0001-8248-5272", names: ["José Arnáez", "José Arnáez-Vadillo"] },
 ]);
 assert.deepEqual(orcidPeople({}), []);
+// Works: DOIs only, without the resolver address, lower case.
+assert.deepEqual([...orcidDois({ group: [
+	{ "external-ids": { "external-id": [{ "external-id-type": "doi", "external-id-value": "https://doi.org/10.1/ABC" }, { "external-id-type": "eid", "external-id-value": "2-s2.0-1" }] } },
+	{ "external-ids": null },
+] })], ["10.1/abc"]);
+assert.equal(orcidDois(null).size, 0);
 console.log("orcid.test.ts: all assertions passed");

@@ -362,6 +362,8 @@ export interface AuthorMetrics {
 	topics: string[] | undefined;
 	/** OpenAlex's last known institutions, "; "-joined (derived from the newest papers). */
 	institution?: string;
+	/** The bare ORCID iD, when OpenAlex has linked one. */
+	orcid?: string;
 }
 
 /**
@@ -379,7 +381,7 @@ export async function fetchAuthorMetrics(
 		try {
 			const data = await fetchJson(`${AUTHORS_URL}${apiQuery({
 				filter: `ids.openalex:${batch.join("|")}`,
-				select: "id,cited_by_count,works_count,summary_stats,topics,last_known_institutions",
+				select: "id,orcid,cited_by_count,works_count,summary_stats,topics,last_known_institutions",
 				"per-page": String(BATCH_SIZE),
 			})}`);
 			for (const author of (data.results ?? []) as Array<Record<string, any>>) {
@@ -405,6 +407,7 @@ export async function fetchAuthorMetrics(
 					.filter(Boolean)
 					.join("; ");
 				if (institution) byAuthorId.get(id)!.institution = institution;
+				if (typeof author.orcid === "string") byAuthorId.get(id)!.orcid = author.orcid.replace(/^https?:\/\/orcid\.org\//, "");
 			}
 		} catch (error) {
 			warn(`author metrics batch lookup failed: ${error instanceof Error ? error.message : error}; affected authors ship without metrics`);

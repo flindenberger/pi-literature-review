@@ -43,6 +43,33 @@ export function sameAuthorName(a: string, b: string): boolean {
 	return !x.initial || !y.initial || x.initial === y.initial;
 }
 
+/**
+ * Namesakes in a search for all works of picked authors. OpenAlex searches
+ * by author id, the other sources by name only. A record only they deliver
+ * stays when the author's own ORCID record lists it (`orcidDois`) or when
+ * one of its other authors also wrote one of the OpenAlex works. Pure.
+ */
+export function dropNamesakes<T extends { authors: string[]; sources: string[]; doi: string }>(
+	records: T[],
+	picked: string[],
+	orcidDois: Set<string>,
+): { kept: T[]; dropped: Array<{ record: T; reason: string }> } {
+	const others = (record: T): string[] => record.authors
+		.filter((author) => !picked.some((name) => sameAuthorName(author, name)))
+		.map(nameParts)
+		.filter(({ surname, initial }) => surname && initial)
+		.map(({ surname, initial }) => `${surname} ${initial}`);
+	const byId = (record: T): boolean => record.sources.includes("openalex");
+	const coauthors = new Set(records.filter(byId).flatMap(others));
+	const kept: T[] = [];
+	const dropped: Array<{ record: T; reason: string }> = [];
+	for (const record of records) {
+		if (byId(record) || orcidDois.has(record.doi.toLowerCase()) || others(record).some((name) => coauthors.has(name))) kept.push(record);
+		else dropped.push({ record, reason: "probably another person with a similar name (not in the author's OpenAlex or ORCID record, no shared co-author)" });
+	}
+	return { kept, dropped };
+}
+
 export function filterRecords(records: SourceRecord[]): FilterResult {
 	const kept: SourceRecord[] = [];
 	const dropped: FilterResult["dropped"] = [];

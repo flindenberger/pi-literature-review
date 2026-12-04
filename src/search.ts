@@ -15,6 +15,7 @@ import {
 	applyFilters,
 	dedupe,
 	dropLateCodePairs,
+	dropNamesakes,
 	dropOffTopicCodeRecords,
 	dropWithoutAbstract,
 	filterRecords,
@@ -28,13 +29,14 @@ import {
 } from "./pipeline.ts";
 import { blockQuery, CODE_SEARCHERS, searchWords, webQueries } from "./codesearch.ts";
 import { codeListTopics, openAlexApiKey, s2ApiKey } from "./config.ts";
-import { addAccessStatus, addCodeLinks, addDataLinks, addJournalScores, enrichAll } from "./enrich.ts";
+import { addAccessStatus, addCodeLinks, addDataLinks, addJournalScores, enrichAll, fetchAuthorMetrics } from "./enrich.ts";
 import { queryBlocks } from "./intake.ts";
 import { buildSearchQuery, searchArxiv } from "./sources/arxiv.ts";
 import { buildCrossrefParams, searchCrossref } from "./sources/crossref.ts";
 import { lookupAllDataLinks } from "./sources/datacite.ts";
 import { type AccessInfo, type AccessLevel, buildWorksParams, searchOpenalex } from "./sources/openalex.ts";
 import { buildHfQuery } from "./sources/huggingface.ts";
+import { lookupOrcidDois } from "./sources/orcid.ts";
 import { buildBulkQuery, searchSemanticScholar } from "./sources/semanticscholar.ts";
 import { dataciteBlockQuery } from "./sources/datacite.ts";
 import { webEngine } from "./sources/websearch.ts";
@@ -180,6 +182,21 @@ export async function collectDataLinks(
 	return links;
 }
 
+/** The DOIs the picked authors list in their own ORCID records; a failed
+ * lookup only means less evidence, never a failed search. */
+async function ownOrcidDois(authorIds: string[], warn: (message: string) => void, signal?: AbortSignal): Promise<Set<string>> {
+	const all = new Set<string>();
+	for (const author of (await fetchAuthorMetrics(authorIds, warn)).values()) {
+		if (!author.orcid) continue;
+		try {
+			for (const doi of await lookupOrcidDois(author.orcid, signal)) all.add(doi);
+		} catch (error) {
+			warn(`ORCID work list not read: ${error instanceof Error ? error.message : error}`);
+		}
+	}
+	return all;
+}
+
 export async function runSearch(options: SearchOptions) {
 	const warn = options.onWarn ?? (() => {});
 	// Author-only search: the picked authors' works ("all") need no topic;
@@ -310,6 +327,10 @@ export async function runSearch(options: SearchOptions) {
 		}
 		return out;
 	};
+	// The picked authors' own ORCID work lists tell namesakes apart (below).
+	const orcidLists = authorsOnly && authorIds?.length && options.enrich !== false && !options.snowballOnly
+		? ownOrcidDois(authorIds, warn, options.signal)
+		: Promise.resolve(new Set<string>());
 	type Job = { source: string; kind: "database" | "code" | "citation"; run: Promise<SourceRun> | null; skip?: string };
 	const jobs: Job[] = [];
 	// A list of identifiers: one OpenAlex lookup replaces every source.
@@ -460,8 +481,14 @@ export async function runSearch(options: SearchOptions) {
 	for (const record of lateGate.stripped) {
 		warn(`"${record.title}": late code repository link removed (the paper also came from ${record.sources.filter((s) => !(s in CODE_SEARCHERS)).join(", ")})`);
 	}
+	// Works of other people with the same name. Only against an answered
+	// OpenAlex search by author id: without it nothing is known to compare.
+	const namesakeGate = authorsOnly && authorIds?.length && sourcesUsed.includes("openalex")
+		? dropNamesakes(lateGate.kept, picked, await orcidLists)
+		: { kept: lateGate.kept, dropped: [] };
+	if (namesakeGate.dropped.length) warn(`${namesakeGate.dropped.length} record(s) probably by other people with a similar name, moved to dropped`);
 	aborted();
-	const verified = await verifyAll(lateGate.kept, warn, options.signal);
+	const verified = await verifyAll(namesakeGate.kept, warn, options.signal);
 	warn(`verified ${verified.filter((r) => r.verified).length}/${verified.length} records`);
 
 	// Enrichment runs before the user filters so that e.g. min_cites can act
@@ -536,7 +563,7 @@ export async function runSearch(options: SearchOptions) {
 	// land in the dropped table too). Ride the enrich switch like every
 	// lookup beyond the search itself.
 	aborted();
-	const droppedEntries = [...dropped, ...lateGate.dropped, ...abstractGate.dropped, ...topicGate.dropped, ...filterResult.dropped];
+	const droppedEntries = [...dropped, ...lateGate.dropped, ...namesakeGate.dropped, ...abstractGate.dropped, ...topicGate.dropped, ...filterResult.dropped];
 	let results: Array<(typeof grouped)[number] & { access?: AccessInfo }> = grouped;
 	let droppedOut = droppedEntries;
 	if (options.enrich !== false) {
@@ -683,6 +710,7 @@ export async function runSearch(options: SearchOptions) {
 			screened: deduped.length,
 			// Optional: only present when a code-first source ran.
 			...(codeSourcesUsed.length ? { late_code_pairs_removed: lateGate.dropped.length } : {}),
+			...(namesakeGate.dropped.length ? { namesakes_removed: namesakeGate.dropped.length } : {}),
 			no_abstract_removed: abstractGate.dropped.length,
 			...(codeSourcesUsed.length ? { off_topic_code_removed: topicGate.dropped.length - offTopicSnowball } : {}),
 			// Optional: only present when citation searching ran.

@@ -9,6 +9,7 @@ import assert from "node:assert/strict";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { dropNamesakes } from "./pipeline.ts";
 import { collectDataLinks, keyRequirement, runSearch, SEARCHERS } from "./search.ts";
 import type { SourceRecord } from "./types.ts";
 
@@ -134,4 +135,32 @@ const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 		delete SEARCHERS.authors;
 	}
 }
+// Author-only search with an author id: name-only finds stay with a shared
+// co-author, the others move to the dropped table; not without OpenAlex.
+{
+	const realFetch = globalThis.fetch;
+	const saved = { ...SEARCHERS };
+	globalThis.fetch = (async () => new Response(null, { status: 302 })) as typeof fetch;
+	SEARCHERS.openalex = async () => [{ ...record("openalex", "10.1/own", "Own"), authors: ["Jane Doe", "Ann Lee"] }];
+	SEARCHERS.crossref = async () => [
+		{ ...record("crossref", "10.1/own", "Own"), authors: ["Jane Doe", "Ann Lee"] },
+		{ ...record("crossref", "10.1/shared", "Shared"), authors: ["J. Doe", "A. Lee"] },
+		{ ...record("crossref", "10.1/other", "Other"), authors: ["Jane Doe", "Bo Kim"] },
+	];
+	const options = { query: "", enrich: false, authorScope: "all" as const, authorIds: ["A1"], filters: { pickedAuthors: ["Jane Doe"] } };
+	try {
+		const both = await runSearch({ ...options, sources: ["openalex", "crossref"] });
+		assert.deepEqual(both.results.map((r) => r.title).sort(), ["Own", "Shared"]);
+		assert.equal(both.dropped[0].record.title, "Other");
+		assert.match(both.dropped[0].reason, /another person/);
+		assert.equal(both.flow?.namesakes_removed, 1);
+		const alone = await runSearch({ ...options, sources: ["crossref"] });
+		assert.equal(alone.results.length, 3);
+	} finally {
+		globalThis.fetch = realFetch;
+		Object.assign(SEARCHERS, saved);
+	}
+}
+// The author's own ORCID list keeps a name-only find.
+assert.equal(dropNamesakes([{ authors: ["J. Doe"], sources: ["crossref"], doi: "10.1/X" }], ["Jane Doe"], new Set(["10.1/x"])).kept.length, 1);
 console.log("search.test.ts: all assertions passed");

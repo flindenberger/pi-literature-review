@@ -125,6 +125,8 @@ export interface RenderPayload {
 		/** Code-first pairs whose repository was created long after the
 		 * paper, moved to the dropped table (only when a code source ran). */
 		late_code_pairs_removed?: number;
+		/** Records of other people with a name like a picked author's (author-only search). */
+		namesakes_removed?: number;
 		/** Records still without an abstract after enrichment. */
 		no_abstract_removed?: number;
 		/** Code-only records whose title/abstract miss the query blocks,
@@ -921,7 +923,7 @@ export function flowDiagramSvg(
 	const mainCx = MAIN_X + MAIN_W / 2;
 	const FONT = 'font-family="system-ui, -apple-system, \'Segoe UI\', Helvetica, Arial, sans-serif"';
 
-	const excludedTotal = (flow.late_code_pairs_removed ?? 0) + (flow.no_abstract_removed ?? 0)
+	const excludedTotal = (flow.late_code_pairs_removed ?? 0) + (flow.namesakes_removed ?? 0) + (flow.no_abstract_removed ?? 0)
 		+ (flow.off_topic_code_removed ?? 0) + (flow.off_topic_snowball_removed ?? 0) + flow.excluded_by_filters;
 	// PRISMA 2020 names citation searching as an identification method of
 	// its own: the identified box splits the count when a snowball ran.
@@ -934,6 +936,7 @@ export function flowDiagramSvg(
 	];
 	const side2Lines: string[] = [];
 	if (flow.late_code_pairs_removed) side2Lines.push(`code repository > 1 year after paper: n = ${flow.late_code_pairs_removed}`);
+	if (flow.namesakes_removed) side2Lines.push(`other person with a similar name: n = ${flow.namesakes_removed}`);
 	if (extras.abstractNone) side2Lines.push(`no abstract available: n = ${extras.abstractNone}`);
 	if (extras.abstractFailed) side2Lines.push(`abstract retrieval failed: n = ${extras.abstractFailed}`);
 	if (flow.off_topic_code_removed) side2Lines.push(`code-only find off topic: n = ${flow.off_topic_code_removed}`);
@@ -1198,6 +1201,9 @@ export function renderHtml(payload: RenderPayload, options?: { network?: boolean
 		? `\n<dt>Screening flow</dt><dd>${flow.identified} record(s) identified &rarr; ${flow.junk_removed} removed as uncitable (no title or no authors) &rarr; ${flow.duplicates_removed} duplicate(s) merged &rarr; ${flow.screened} screened${
 			typeof flow.late_code_pairs_removed === "number"
 				? ` &rarr; ${flow.late_code_pairs_removed} code pair(s) moved to dropped (repository created more than 1 year after the paper)`
+				: ""}${
+			flow.namesakes_removed
+				? ` &rarr; ${flow.namesakes_removed} moved to dropped (probably other people with a similar name)`
 				: ""}${
 			typeof flow.no_abstract_removed === "number"
 				? ` &rarr; ${flow.no_abstract_removed} removed without abstract`

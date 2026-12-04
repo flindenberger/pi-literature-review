@@ -123,6 +123,7 @@ An empty request with picked authors and the scope "all their work" lists their 
 - All years, up to 200 records per source (`MAX_AUTHOR_WORKS_PER_SOURCE`, instead of 50)
 - Abstract gate off: works without an abstract stay in the results
 - Optional "first author" choice
+- OpenAlex searches by author id, CrossRef and arXiv by name only. A find only they deliver stays when the author's own ORCID record lists it or when it shares a co-author with the OpenAlex works; the others move to the dropped table ("probably another person with a similar name"). Without an OpenAlex answer nothing is moved.
 - Browser only ([Browser interface](web.md#author-only-search)). The terminal wizard cancels an empty query, the tool caps `per_source` at 50, the CLI requires a query.
 
 ## Block search
