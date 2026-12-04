@@ -20,11 +20,11 @@
  * API response.
  */
 
-import { readFileSync } from "node:fs";
+import { readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 
 import { buildPaperMeta, parseIdentifier, type PaperMeta, type SidecarEntry } from "./selection.ts";
-import { extractPdfPages } from "./extract.ts";
+import { extractFirstPages } from "./extract.ts";
 import { lookupArxivIds } from "./sources/arxiv.ts";
 import { openAlexHeaders, openAlexStatusHint } from "./sources/openalex.ts";
 import { contactMailto, userAgent } from "./types.ts";
@@ -96,6 +96,11 @@ export interface AdoptDeps {
 	lookupDoi(doi: string, signal?: AbortSignal): Promise<SidecarEntry | null>;
 	lookupArxiv(id: string, signal?: AbortSignal): Promise<SidecarEntry | null>;
 	saveMeta(path: string, meta: PaperMeta): void;
+	/** Identity of a file (path, size, time) for `refused`. */
+	stamp?(path: string): string;
+	/** PDFs already found to have no identity: not read or looked up again
+	 * until the file changes. A failed request is not kept here. */
+	refused?: Map<string, AdoptionResult>;
 }
 
 export interface AdoptionResult {
@@ -120,13 +125,24 @@ export async function adoptUnmatched(
 	for (const file of unmatched) {
 		if (signal?.aborted) throw new Error("adoption aborted by the user");
 		const path = join(papersDir, file);
+		let stamp = "";
+		try { stamp = deps.stamp?.(path) ?? ""; } catch { /* unreadable: the extraction names the reason */ }
+		const known = stamp ? deps.refused?.get(stamp) : undefined;
+		if (known) {
+			results.push(known);
+			continue;
+		}
+		const refuse = (result: AdoptionResult): void => {
+			if (stamp) deps.refused?.set(stamp, result);
+			results.push(result);
+		};
 		let found: FoundIdentifier | null = null;
 		let pages: string[] = [];
 		try {
 			pages = await deps.extract(deps.readPdf(path));
 			found = findIdentifier(pages);
 		} catch (error) {
-			results.push({
+			refuse({
 				file,
 				status: "no_identifier",
 				detail: `text extraction failed (${error instanceof Error ? error.message : error})`,
@@ -134,7 +150,7 @@ export async function adoptUnmatched(
 			continue;
 		}
 		if (!found) {
-			results.push({
+			refuse({
 				file,
 				status: "no_identifier",
 				detail: `no DOI or arXiv ID found on the first ${SCAN_PAGES} pages`,
@@ -157,7 +173,7 @@ export async function adoptUnmatched(
 			continue;
 		}
 		if (!entry) {
-			results.push({
+			refuse({
 				file,
 				status: "lookup_failed",
 				detail: `${found.id} is not known to the ${found.kind === "doi" ? "OpenAlex" : "arXiv"} API`,
@@ -165,7 +181,7 @@ export async function adoptUnmatched(
 			continue;
 		}
 		if (!titleOnPages(entry.title, pages)) {
-			results.push({
+			refuse({
 				file,
 				status: "lookup_failed",
 				detail: `${found.id} resolved to "${entry.title}", a title not printed in this PDF`,
@@ -233,14 +249,22 @@ export async function lookupArxivById(id: string, _signal?: AbortSignal): Promis
 	};
 }
 
+/** PDFs without an identity, for as long as the process runs. */
+const REFUSED = new Map<string, AdoptionResult>();
+
 /** The real IO wiring, used by the engine and the CLI; twins go to the
  * store of that data root. */
 export function realAdoptDeps(root: string): AdoptDeps {
 	return {
 		readPdf: (path) => readFileSync(path),
-		extract: extractPdfPages,
+		extract: (bytes) => extractFirstPages(bytes, SCAN_PAGES),
 		lookupDoi: lookupDoiOpenAlex,
 		lookupArxiv: lookupArxivById,
 		saveMeta: twinSaver(root),
+		stamp: (path) => {
+			const info = statSync(path);
+			return `${path}:${info.size}:${info.mtimeMs}`;
+		},
+		refused: REFUSED,
 	};
 }

@@ -155,4 +155,19 @@ function makeDeps(pageByFile: Record<string, string[]>, overrides: Partial<Adopt
 	);
 }
 
+{
+	// A PDF without an identity is read once; a failed request is tried again.
+	let reads = 0;
+	const { deps } = makeDeps({}, {
+		extract: async (bytes) => { reads++; return new TextDecoder().decode(bytes).includes("net") ? ["doi 10.3390/rs13081505"] : ["no identifier"]; },
+		lookupDoi: async () => { throw new Error("offline"); },
+		stamp: (path) => path,
+		refused: new Map(),
+	});
+	const first = await adoptUnmatched(["plain.pdf", "net.pdf"], "/lib", deps);
+	const second = await adoptUnmatched(["plain.pdf", "net.pdf"], "/lib", deps);
+	assert.deepEqual(second, first);
+	assert.equal(reads, 3);
+}
+
 console.log("adopt.test.ts: all assertions passed");

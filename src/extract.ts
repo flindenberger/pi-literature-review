@@ -66,6 +66,23 @@ export async function extractPdfPages(bytes: Uint8Array): Promise<string[]> {
 	return text;
 }
 
+/** The first pages only, as extractPdfPages reads them: a long PDF is not
+ * worked through for the identifier on its front page. */
+export async function extractFirstPages(bytes: Uint8Array, count: number): Promise<string[]> {
+	const { getDocumentProxy } = await loadUnpdf();
+	const document = await getDocumentProxy(new Uint8Array(bytes), PDFJS_OPTIONS);
+	try {
+		const pages: string[] = [];
+		for (let number = 1; number <= Math.min(count, document.numPages); number++) {
+			const { items } = await (await document.getPage(number)).getTextContent();
+			pages.push(items.map((item) => ("str" in item ? item.str + (item.hasEOL ? "\n" : "") : "")).join(""));
+		}
+		return pages;
+	} finally {
+		await document.loadingTask.destroy();
+	}
+}
+
 /**
  * Deterministic cleanup of one raw page:
  *  - drop page-furniture lines (bare page numbers)
