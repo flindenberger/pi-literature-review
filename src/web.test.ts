@@ -269,7 +269,15 @@ try {
 		const pdfjsBuild = await fetch(`${base}/static/pdfjs.mjs`, { headers: auth });
 		assert.equal(pdfjsBuild.status, 200);
 		assert.match(pdfjsBuild.headers.get("content-type") ?? "", /javascript/);
-		await pdfjsBuild.arrayBuffer();
+		// The worker beside it must be of the same pdf.js version.
+		const version = (await pdfjsBuild.text()).match(/apiVersion:`([\d.]+)`/)?.[1];
+		assert.ok(version, "the version in unpdf's pdf.js build is found");
+		const worker = await fetch(`${base}/static/pdfjs/pdf.worker.min.mjs`, { headers: auth });
+		assert.equal(worker.status, 200);
+		assert.ok((await worker.text()).includes(`"${version}"`), `static/pdfjs/ must hold the files of pdfjs-dist ${version}`);
+		const wasm = await fetch(`${base}/static/pdfjs/jbig2.wasm`, { headers: auth });
+		assert.equal(wasm.headers.get("content-type"), "application/wasm");
+		await wasm.arrayBuffer();
 		const { pdfjsFindModule, PDFJS_FIND_COPY } = await import("./web/static-gen.ts");
 		assert.equal(readFileSync(PDFJS_FIND_COPY, "utf8"), pdfjsFindModule(), "static/pdfjs-find.mjs is stale: run node src/web/static-gen.ts");
 		const { notemdModule, NOTEMD_COPY } = await import("./web/static-gen.ts");

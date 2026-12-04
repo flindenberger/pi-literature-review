@@ -16,7 +16,7 @@ if (typeof Math.sumPrecise !== "function") Math.sumPrecise = sumPrecise;
 
 const $ = (id) => document.getElementById(id);
 const scroller = $("scroller"), pagesBox = $("pages");
-const file = new URLSearchParams(location.search).get("file") || "";
+let file = new URLSearchParams(location.search).get("file") || "";
 /** The interface's mount path ("" at the root, the demo's folder below one). */
 const BASE = location.pathname.replace(/\/static\/[^/]*$/, "");
 const ZOOMS = [0.5, 0.67, 0.8, 0.9, 1, 1.1, 1.25, 1.5, 1.75, 2, 2.5, 3];
@@ -41,8 +41,7 @@ function scale() {
 	return state.base * state.zoom;
 }
 
-function fitBase() {
-	const first = state.pages[0];
+function fitBase(first = state.pages[0]) {
 	if (!first) return 1;
 	const width = Math.max(200, scroller.clientWidth - 24);
 	return width / first.width;
@@ -78,12 +77,11 @@ function redrawSoon() {
 }
 
 /** Draw one page (canvas + text layer) at the current scale, once. */
-function renderPage(page) {
-	const s = scale();
+function renderPage(page, s = scale()) {
 	if (page.rendered && page.scale === s) return page.rendered;
 	page.scale = s;
 	page.rendered = (async () => {
-		const proxy = await state.doc.getPage(page.number);
+		const proxy = await page.doc.getPage(page.number);
 		const viewport = proxy.getViewport({ scale: s });
 		const ratio = window.devicePixelRatio || 1;
 		const canvas = document.createElement("canvas");
@@ -199,37 +197,72 @@ function rescale(apply) {
 	if (search && state.pages[page - 1]) markOnPage(page, search).catch(() => {});
 }
 
+// The build in pdfjs.mjs cannot read scanned pages (CCITT fax, JBIG2) and
+// JPEG 2000 pictures; the worker of the same pdf.js version can. One worker
+// serves every PDF this viewer opens.
+const worker = new pdfjs.PDFWorker({ port: new Worker(new URL("./pdfjs/pdf.worker.min.mjs", import.meta.url), { type: "module" }) });
+/** After this long without a first page, the loading line replaces the last PDF. */
+const SLOW_MS = 1000;
+let opening = 0;
+
+function emptyPages() {
+	observer.disconnect();
+	state.pages = [];
+	state.marked = [];
+	pagesBox.replaceChildren();
+}
+
+/** Open `file`. The PDF shown before stays until the new one's page is drawn. */
 async function open() {
-	if (!/^\/pdf\//.test(BASE && file.startsWith(`${BASE}/`) ? file.slice(BASE.length) : file)) { message("No PDF given."); return; }
+	const job = ++opening;
+	state.ready = false;
+	endClip(null);
+	if (!/^\/pdf\//.test(BASE && file.startsWith(`${BASE}/`) ? file.slice(BASE.length) : file)) { emptyPages(); message("No PDF given."); return; }
+	const slow = setTimeout(() => { if (job === opening) { emptyPages(); message("Loading the PDF ..."); } }, SLOW_MS);
+	if (state.loading) state.loading.destroy().catch(() => {});
+	const task = state.loading = pdfjs.getDocument({ url: file, worker, verbosity: 0, useWorkerFetch: true, wasmUrl: new URL("./pdfjs/", import.meta.url).href });
 	try {
-		state.doc = await pdfjs.getDocument({ url: file, verbosity: 0 }).promise;
+		const doc = await task.promise;
+		const proxies = await Promise.all(Array.from({ length: doc.numPages }, (_, i) => doc.getPage(i + 1)));
+		const pages = proxies.map((proxy, i) => {
+			const view = proxy.getViewport({ scale: 1 });
+			const div = document.createElement("div");
+			div.className = "page";
+			div.dataset.number = String(i + 1);
+			return { doc, number: i + 1, div, width: view.width, height: view.height, scale: 0, rendered: null, items: [], divs: [] };
+		});
+		const base = fitBase(pages[0]);
+		const target = pages[Math.min(hashParams().page, pages.length) - 1];
+		target.div.style.setProperty("--scale-factor", String(base));
+		if (job === opening) await renderPage(target, base).catch(() => {});
+		if (job !== opening) { task.destroy().catch(() => {}); return; }
+		clearTimeout(slow);
+		emptyPages();
+		if (state.task) state.task.destroy().catch(() => {});
+		Object.assign(state, { task, loading: null, doc, pages, base: fitBase(pages[0]), zoom: 1, fit: true });
+		pagesBox.replaceChildren(...pages.map((page) => page.div));
 	} catch (error) {
+		if (job !== opening) return;
+		emptyPages();
 		message(`This PDF could not be opened (${error && error.message ? error.message : error}).`);
 		return;
+	} finally {
+		clearTimeout(slow);
 	}
 	document.title = decodeURIComponent(file.split("/").pop() || "PDF");
-	pagesBox.replaceChildren();
-	for (let number = 1; number <= state.doc.numPages; number++) {
-		const proxy = await state.doc.getPage(number);
-		const view = proxy.getViewport({ scale: 1 });
-		const div = document.createElement("div");
-		div.className = "page";
-		div.dataset.number = String(number);
-		pagesBox.appendChild(div);
-		state.pages.push({ number, div, width: view.width, height: view.height, scale: 0, rendered: null, items: [], divs: [] });
-		observer.observe(div);
-	}
 	$("of").textContent = `/ ${state.doc.numPages}`;
-	state.base = fitBase();
 	sizePages();
 	await follow();
+	if (job === opening) state.ready = true;
 }
 
 addEventListener("hashchange", () => { follow(); });
 let resizeTimer = 0;
 addEventListener("resize", () => {
+	// A hidden tab has no width: its pages and position stay as they are.
+	if (!scroller.clientWidth) return;
 	cancelAnimationFrame(resizeTimer);
-	resizeTimer = requestAnimationFrame(() => { if (state.fit && state.doc) rescale(() => { state.base = fitBase(); }); });
+	resizeTimer = requestAnimationFrame(() => { if (state.fit && state.doc && Math.abs(fitBase() - state.base) > 0.0001) rescale(() => { state.base = fitBase(); }); });
 });
 scroller.addEventListener("scroll", () => { if (document.activeElement !== $("page")) $("page").value = String(currentPage()); });
 const step = (direction) => {
@@ -404,6 +437,31 @@ window.plrViewer = {
 		});
 	},
 	cancelClip() { endClip(null); },
+	/** Another PDF or passage (an address of this page) without a page load;
+	 * `fresh` goes back to the passage even when the address is unchanged. */
+	show(address, fresh) {
+		const next = new URL(address, location.href);
+		const moved = next.hash !== location.hash;
+		const wanted = next.searchParams.get("file") || "";
+		history.replaceState(null, "", next);
+		if (wanted !== file) { file = wanted; open(); }
+		else if (state.ready && (moved || fresh)) follow();
+	},
+	/** The position in the PDF: page, part of it above the view, zoom; null
+	 * while the viewer is hidden. */
+	place() {
+		const page = state.pages[currentPage() - 1];
+		return page && page.div.offsetHeight ? { page: page.number, part: (scroller.scrollTop - page.div.offsetTop) / page.div.offsetHeight, zoom: state.zoom, left: scroller.scrollLeft } : null;
+	},
+	/** Back to a position; false while the PDF is still loading. */
+	goTo(spot) {
+		if (!state.ready) return false;
+		if (Math.abs(state.zoom - spot.zoom) > 0.001) rescale(() => { state.zoom = spot.zoom; });
+		const page = state.pages[spot.page - 1];
+		if (page) scroller.scrollTop = page.div.offsetTop + spot.part * page.div.offsetHeight;
+		scroller.scrollLeft = spot.left;
+		return true;
+	},
 	selection() {
 		const selected = getSelection();
 		const text = selected ? selected.toString() : "";
@@ -418,4 +476,5 @@ window.plrViewer = {
 	},
 };
 
-open();
+// Without a file the viewer waits for show().
+if (file) open();

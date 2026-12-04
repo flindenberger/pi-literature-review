@@ -77,6 +77,10 @@ button.primary:hover { background: #000000; }
 .rail .block-body details.sub { margin-top: 0.15rem; margin-left: 1.2rem; }
 .stage svg.ico { width: 1.75rem; height: 1.75rem; flex: none; color: #8a8a8a; }
 .stage:hover { background: #fff; }
+.stagefold { margin-left: auto; flex: none; display: inline-flex; padding: 0.2rem; border: 0; background: none; color: #8a8a8a; cursor: pointer; border-radius: 3px; }
+.stagefold:hover { color: var(--accent); }
+.stagefold svg { width: 0.9rem; height: 0.9rem; transition: transform .15s; }
+.rail details.block[open] > summary .stagefold svg { transform: rotate(90deg); }
 /* The opened block is the selected one; nothing is selected until a click. */
 .rail details.block[open] > summary { background: #fff; border-color: var(--accent); }
 .rail details.block[open] > summary svg.ico { color: var(--accent); }

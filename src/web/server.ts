@@ -1088,7 +1088,7 @@ export async function startWebServer(options: WebServerOptions): Promise<WebServ
 	let dialog: DialogState = initialDialog(dialogContext());
 	/** The page reads what the open step accepts from here (one source of
 	 * truth: help.ts); on chip-only steps its placeholder invites a question. */
-	const dialogView = () => ({ ...dialog, stage: stageOfStep(dialog.step), chatSession, accepts: STEP_ACCEPTS[dialog.step] });
+	const dialogView = () => ({ ...dialog, id: currentId, stage: stageOfStep(dialog.step), chatSession, accepts: STEP_ACCEPTS[dialog.step] });
 	const broadcastDialog = (): void => {
 		const view = dialogView();
 		for (const connection of connections) connection.send("dialog", view);
@@ -2114,6 +2114,7 @@ export async function startWebServer(options: WebServerOptions): Promise<WebServ
 		if (method === "GET" && (path === "/" || path === "/index.html")) return serveStatic(res, "index.html");
 		// The PDF viewer's pdf.js: the build the package already ships (unpdf).
 		if (method === "GET" && path === "/static/pdfjs.mjs") return serveFile(res, PDFJS_BUILD);
+		if (method === "GET" && path.startsWith("/static/pdfjs/")) return serveStatic(res, path.slice("/static/pdfjs/".length), join(STATIC_DIR, "pdfjs"));
 		if (method === "GET" && path.startsWith("/static/")) return serveStatic(res, path.slice("/static/".length));
 
 		// Output files: reports and sidecars from the three stage folders;
@@ -3302,10 +3303,10 @@ export async function startWebServer(options: WebServerOptions): Promise<WebServ
 		return null;
 	};
 
-	const serveStatic = (res: ServerResponse, name: string): void => {
+	const serveStatic = (res: ServerResponse, name: string, dir = STATIC_DIR): void => {
 		const safe = safeName(name);
 		if (!safe) throw new HttpError(404, "not found");
-		serveFile(res, join(STATIC_DIR, safe));
+		serveFile(res, join(dir, safe));
 	};
 
 	const serveFile = (res: ServerResponse, file: string): void => {

@@ -154,7 +154,8 @@ Pages and files:
 | Method | Path | Purpose |
 |---|---|---|
 | GET | `/`, `/index.html` | the interface page |
-| GET | `/static/pdfjs.mjs` | pdf.js from `unpdf` |
+| GET | `/static/pdfjs.mjs` | pdf.js from `unpdf` (draws the pages) |
+| GET | `/static/pdfjs/*` | pdf.js worker and image decoders, unchanged from `pdfjs-dist`. Same version as in `unpdf`: replace both together (`src/web.test.ts` checks it) |
 | GET | `/static/*` | interface files |
 | GET | `/files/<stage>/<name>` | output files; synthesis pages re-rendered with `/pdf/` links; search reports without tick column and paste steps; `network.html` rendered from code |
 | GET | `/pdf/<name>` | a library PDF |

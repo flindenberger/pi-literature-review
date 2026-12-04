@@ -442,7 +442,7 @@
 	const ICON_CITED = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 7 7 17M15 17H7V9"/></svg>';
 	const ICON_RELOAD = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg>';
 	const ICON_EDIT = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M14 6l4 4"/></svg>';
-	const SORT_LABELS = { relevance: "Relevance", cites: "Most cited", year: "Newest" };
+	const SORT_LABELS = { relevance: "Best match", cites: "Most cited", year: "Newest", journal: "Journal score" };
 	const ICON_SORT = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M4 12h10M4 17h5"/></svg>';
 	const ICON_LINK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1.2 1.2"/><path d="M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1.2-1.2"/></svg>';
 	const ICON_PDF = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></svg>';
@@ -550,6 +550,7 @@
 	function visibleRows(entry) {
 		const rows = entry.data.rows.filter((row) => entry.showDropped || !row.dropped).filter((row) => keepRow(row, entry.filters));
 		if (entry.sort === "cites") return [...rows].sort((a, b) => (b.cites ?? -1) - (a.cites ?? -1));
+		if (entry.sort === "journal") return [...rows].sort((a, b) => (b.journalScore ?? -1) - (a.journalScore ?? -1));
 		if (entry.sort === "year") return [...rows].sort((a, b) => Number(b.year || 0) - Number(a.year || 0));
 		return rows;
 	}
@@ -1217,6 +1218,7 @@ ${folder ? `<p class="folderline">${ICON_FOLDER_SMALL}<b title="${esc(folder.car
 	}
 
 	function render() {
+		if (state.holdView) return; // the view before stays until the next one is ready
 		const view = state.dialog;
 		if (!view) return;
 		const thread = $("thread");
@@ -2974,7 +2976,7 @@ ${folder ? `<p class="folderline">${ICON_FOLDER_SMALL}<b title="${esc(folder.car
 			state.panelClosedByUser = false;
 			hideCiteCard(true);
 			if (pdf.dataset.paper && !onePdfChat()) openPaperTab(pdf.dataset.paper, pdf.getAttribute("href"));
-			else showPdf(pdf.getAttribute("href"));
+			else showPdf(pdf.getAttribute("href"), true);
 			return;
 		}
 		const open = event.target.closest(".card-open");
@@ -3012,6 +3014,7 @@ ${folder ? `<p class="folderline">${ICON_FOLDER_SMALL}<b title="${esc(folder.car
 		reportBox.classList.toggle("compact", diagram);
 		state.report = { url, name };
 		if (frame.getAttribute("src") !== url) frame.src = url;
+		frame.dataset.used = "1";
 		frame.hidden = false;
 		$("report-empty").hidden = true;
 		$("report-name").textContent = name || url;
@@ -3028,34 +3031,31 @@ ${folder ? `<p class="folderline">${ICON_FOLDER_SMALL}<b title="${esc(folder.car
 	 * parameter ignore it. */
 	const withPagemode = (href) => /pagemode=/.test(href) ? href : `${href}${href.includes("#") ? "&" : "#"}pagemode=none`;
 	const pathOf = (url) => url.replace(/[?#].*$/, "");
+	const VIEWER = `${BASE}/static/pdfview.html`;
 	/** A library PDF opens in the interface's own viewer (pdfview.html),
 	 * which highlights the cited passage in every browser; other
 	 * addresses stay as they are. The fragment (#page, &search) carries over. */
 	function viewerHref(href) {
 		if (!/^\/pdf\//.test(unbase(href))) return href;
 		const hash = href.includes("#") ? href.slice(href.indexOf("#")) : "";
-		return `${BASE}/static/pdfview.html?file=${encodeURIComponent(pathOf(href))}${hash}`;
+		return `${VIEWER}?file=${encodeURIComponent(pathOf(href))}${hash}`;
 	}
-	/** Point a viewer frame at a PDF passage: a new document loads, the
-	 * same document only moves its fragment (page, marked passage). */
+	/** Point a viewer frame at a PDF passage. A viewer already loaded in the
+	 * frame takes the new PDF itself: no page load, no empty panel between. */
 	function navigateFrame(target, href, fresh = false) {
 		const view = viewerHref(href);
-		const hash = view.includes("#") ? view.slice(view.indexOf("#")) : "";
 		const loaded = target.getAttribute("src") || "";
-		const same = loaded && loaded.replace(/#.*$/, "") === view.replace(/#.*$/, "");
-		if (same && !fresh) {
-			const next = `${loaded.replace(/#.*$/, "")}${hash}`;
-			try { target.contentWindow.location.replace(next); } catch { target.src = next; }
-		} else {
-			// A new chat loads the document anew, without the last marks.
-			target.src = fresh ? view.replace("?file=", `?v=${Date.now()}&file=`) : view;
+		if (view !== href && loaded.startsWith(VIEWER)) {
+			try { target.contentWindow.plrViewer.show(view, fresh); return; } catch { /* still loading */ }
 		}
+		if (loaded !== view) target.src = view;
 	}
 	function showPdf(rawHref, fresh = false) {
 		clearTabs();
 		const href = withPagemode(rawHref);
 		const name = decodeURIComponent(unbase(pathOf(href)).replace(/^\/pdf\//, ""));
 		state.report = { url: href, name };
+		frame.dataset.used = "1";
 		frame.hidden = false;
 		$("report-empty").hidden = true;
 		$("report-name").textContent = name;
@@ -3116,6 +3116,9 @@ ${folder ? `<p class="folderline">${ICON_FOLDER_SMALL}<b title="${esc(folder.car
 	$("thread").addEventListener("mouseout", (event) => { if (event.target.closest("a.cite")) hideCiteCard(); });
 	$("thread").addEventListener("scroll", () => hideCiteCard(true), { passive: true });
 
+	// The viewer loads ahead of the first PDF (not in the demo: a download).
+	setTimeout(() => { if (!frame.getAttribute("src") && state.info && !isDemo()) frame.src = VIEWER; }, 800);
+
 	/* Tabs: a chat over several papers opens each cited paper in its own
 	   tab (letter as in the citation marks) and its reports beside them;
 	   every tab keeps its own viewer, page and marks. Other views (search
@@ -3125,7 +3128,7 @@ ${folder ? `<p class="folderline">${ICON_FOLDER_SMALL}<b title="${esc(folder.car
 	function clearTabs() {
 		reportBox.classList.remove("compact");
 		// The single frame comes back with what it last showed.
-		if (state.tabs.length) frame.hidden = !frame.getAttribute("src");
+		if (state.tabs.length) frame.hidden = !frame.dataset.used;
 		for (const tab of state.tabs) tab.frame.remove();
 		state.tabs = [];
 		state.activeTab = null;
@@ -3148,6 +3151,7 @@ ${folder ? `<p class="folderline">${ICON_FOLDER_SMALL}<b title="${esc(folder.car
 			view.title = spec.label;
 			view.hidden = true;
 			view.addEventListener("load", syncLayoutBar);
+			view.addEventListener("load", () => stageKeyIn(view));
 			reportBox.appendChild(view);
 			tab = { ...spec, frame: view, url: "" };
 			// Papers in letter order, reports after them.
@@ -3160,8 +3164,14 @@ ${folder ? `<p class="folderline">${ICON_FOLDER_SMALL}<b title="${esc(folder.car
 		const tab = state.tabs.find((entry) => entry.id === id);
 		if (!tab) return;
 		if (!tab.url && tab.home) { tab.url = tab.home; tab.frame.src = viewerHref(tab.home); }
+		// Browsers forget the scroll position of a hidden frame.
+		const left = state.tabs.find((entry) => entry.id === state.activeTab);
+		if (left && left !== tab && !left.frame.hidden) { try { left.spot = left.frame.contentWindow.plrViewer.place(); } catch { left.spot = null; } }
+		const spot = left !== tab ? tab.spot : null;
+		tab.spot = null;
 		state.activeTab = id;
 		for (const entry of state.tabs) entry.frame.hidden = entry.id !== id;
+		if (spot) whenReady(() => tab.frame.contentWindow.plrViewer.goTo(spot));
 		frame.hidden = true;
 		$("report-empty").hidden = true;
 		$("ticked").textContent = "";
@@ -3187,6 +3197,8 @@ ${folder ? `<p class="folderline">${ICON_FOLDER_SMALL}<b title="${esc(folder.car
 	function chatSeeds(view = state.dialog) {
 		const chosen = seedBases(view);
 		if (chosen.length || !view || view.step !== "ask" || !state.chat) return chosen;
+		// The sources still belong to the conversation shown before.
+		if (!state.keepChat && state.chatKey !== view.chatSession) return chosen;
 		const pick = scopeOf(state.chat);
 		return Array.isArray(pick.scope) && pick.bases.length >= 2 && pick.bases.length <= SEED_LETTERS_MAX ? pick.bases : [];
 	}
@@ -3214,9 +3226,11 @@ ${folder ? `<p class="folderline">${ICON_FOLDER_SMALL}<b title="${esc(folder.car
 	function openPaperTab(key, href) {
 		const tab = paperTab(key);
 		const target = withPagemode(href);
-		navigateFrame(tab.frame, target);
 		tab.url = target;
+		tab.spot = null; // the cited passage, not the place it was left at
+		// Shown first: a hidden frame cannot scroll to the passage.
 		activateTab(tab.id);
+		navigateFrame(tab.frame, target, true);
 	}
 	/** The chat's report url (older conversations: one per button). */
 	function chatReportUrl(answers) {
@@ -3287,6 +3301,7 @@ ${folder ? `<p class="folderline">${ICON_FOLDER_SMALL}<b title="${esc(folder.car
 		syncLayoutBar();
 	});
 	frame.addEventListener("load", syncLayoutBar);
+	frame.addEventListener("load", () => stageKeyIn(frame));
 	$("btn-newtab").addEventListener("click", () => { if (state.report.url) window.open(viewerHref(state.report.url), "_blank"); });
 	/** The file behind the panel (a diagram's SVG, not its viewer page), saved under its own name. */
 	$("btn-download").addEventListener("click", () => {
@@ -3681,7 +3696,22 @@ ${folder ? `<p class="folderline">${ICON_FOLDER_SMALL}<b title="${esc(folder.car
 		row("Topics", a.topics.map(esc).join("; "));
 		const links = [a.orcid ? `<a href="https://orcid.org/${esc(a.orcid)}" target="_blank" rel="noopener">ORCID</a>` : "", `<a href="https://openalex.org/${esc(a.id)}" target="_blank" rel="noopener">OpenAlex</a>`].filter(Boolean).join(" · ");
 		row("Profiles", links);
-		box.innerHTML = `<h3>${esc(a.name || query.name)}</h3><table class="infotable">${rows.join("")}</table><div class="modal-actions"><button type="button" class="primary" data-close-info>Close</button></div>`;
+		const all = a.id ? '<button type="button" class="primary" data-all-works title="A new search for everything this author has published">Find all works</button>' : "";
+		box.innerHTML = `<h3>${esc(a.name || query.name)}</h3><table class="infotable">${rows.join("")}</table><div class="modal-actions">${all}<button type="button" class="${all ? "ibtn" : "primary"}" data-close-info>Close</button></div>`;
+		if (all) box.querySelector("[data-all-works]").onclick = () => { box.close(); searchAuthor({ id: a.id, name: a.name || query.name }); };
+	}
+	/** A new search for all works of one author, without search words. */
+	async function searchAuthor(author) {
+		setMenu(false);
+		state.holdView = true; // without the empty request page in between
+		try {
+			await startNew("search");
+			// Another step: no new conversation (startNew said why).
+			if (state.dialog && ["start", "topic"].includes(state.dialog.step)) await answer({ text: "", options: { pickedAuthors: [author], authorScope: "all" } });
+		} finally {
+			state.holdView = false;
+			render();
+		}
 	}
 	/** The library PDF shown in the panel (single view or active tab), else null. */
 	function panelPaperBase() {
@@ -3767,12 +3797,14 @@ ${folder ? `<p class="folderline">${ICON_FOLDER_SMALL}<b title="${esc(folder.car
 	}
 	/** The notes of a library paper or a collection ("@<id>"), the PDF beside them. */
 	async function openNotes(base) {
+		if (!notesOpen() && !nbOpen()) keepPlace();
 		if (nbOpen()) showNbPane(false);
 		if (isDemo() && !state.lib) await loadLibrary();
 		const loaded = notesOpen() ? () => {} : showLoading();
 		showSubjectPdf(base);
 		try {
 			const notes = await loadNotes();
+			state.notesApi = notes;
 			state.notesKey = base;
 			await notes.open(base, paperLabel(base));
 			loaded();
@@ -4272,6 +4304,7 @@ ${folder ? `<p class="folderline">${ICON_FOLDER_SMALL}<b title="${esc(folder.car
 	/** The paper's notebook beside its PDF: the setup window first when it has none. */
 	async function openNotebook(base) {
 		if (isDemo()) return installBox("Paper notebooks", "A notebook per paper runs marimo with your own model on your computer: install pi-literature-review to use it.");
+		if (!notesOpen() && !nbOpen()) keepPlace();
 		showSubjectPdf(base);
 		let info;
 		try { info = await get(`${BASE}/api/notebook?${nbQuery(base)}`); } catch (error) { toast(error.message); return; }
@@ -5150,6 +5183,7 @@ ${folder ? `<p class="folderline">${ICON_FOLDER_SMALL}<b title="${esc(folder.car
 		const past = event.target.closest("a.item[data-history]");
 		if (past) {
 			event.preventDefault();
+			keepPlace();
 			const loaded = showLoading();
 			try {
 				const view = await post(BASE + "/api/history/open", { id: past.dataset.history });
@@ -5223,6 +5257,7 @@ ${folder ? `<p class="folderline">${ICON_FOLDER_SMALL}<b title="${esc(folder.car
 		try {
 			const current = !fresh && chatIsAbout(base);
 			if (current) return;
+			keepPlace();
 			loaded = showLoading();
 			const last = fresh ? null : ((await get(BASE + "/api/history")).history || []).find((entry) => entry.paper === base && !entry.current);
 			state.dialog = last
@@ -5238,12 +5273,143 @@ ${folder ? `<p class="folderline">${ICON_FOLDER_SMALL}<b title="${esc(folder.car
 	// block of the active stage opens by itself when the stage changes.
 	// "+": the current conversation stays in History, a new one starts at that stage.
 	const startNew = async (start, { keepPanel = false } = {}) => {
+		keepPlace();
 		entryDismissed = ""; // a new conversation types its examples again
 		// A running job keeps going in its own conversation (History marks it).
 		// A new conversation starts without the PDF or report of the last one
 		// (keepPanel: the PDF shown is one of the new chat's papers).
 		try { state.dialog = await post(BASE + "/api/dialog/new", { start }); await closeNotes(); if (!keepPanel) closePanel(); render(); loadHistory(); } catch (error) { toast(error.message); }
 	};
+	/* ---- the two stages side by side ----
+	 * Each stage remembers the place it was left at: the conversation, open
+	 * notes or notebook, the PDF's position, the scroll position and a typed
+	 * but unsent request. A stage's title in the rail and Shift+Tab go back. */
+	const places = { 1: null, 2: null };
+	let lastStage = 1;
+	let stageBusy = false;
+	/** The stage on screen; null on the start screen. Notes and notebooks
+	 * belong to stage 2 whatever conversation lies under them. */
+	function stageHere() {
+		if (notesOpen() || nbOpen()) return 2;
+		const view = state.dialog;
+		if (!view || document.querySelector(".chat").classList.contains("startscreen")) return null;
+		return view.stage && view.stage.stage === 2 ? 2 : 1;
+	}
+	function keepPlace() {
+		const stage = stageHere();
+		if (!stage || stageBusy) return;
+		const answers = (state.dialog && state.dialog.answers) || {};
+		const viewer = () => { try { return shownFrame().contentWindow.plrViewer.place(); } catch { return null; } };
+		lastStage = stage;
+		places[stage] = {
+			id: state.dialog.id,
+			scope: Array.isArray(answers.scope) && !answers.scopeLabel ? answers.scope : null,
+			notes: notesOpen() ? state.notesKey : null,
+			notesPlace: notesOpen() && state.notesApi ? state.notesApi.place() : null,
+			notebook: nbOpen() ? nb.base : null,
+			top: $("thread").scrollTop,
+			input: $("input").value,
+			// Not sent yet: the search options and the chat's chosen sources.
+			options: state.options,
+			chat: stage === 2 && !onePdfChat() ? state.chat : null,
+			panel: stage === 2 && state.report && state.report.url ? {
+				url: state.report.url,
+				name: state.report.name,
+				tab: state.activeTab,
+				shown: !shell.classList.contains("no-report"),
+				popup: reportBox.classList.contains("popup"),
+				viewer: viewer(),
+			} : null,
+		};
+	}
+	/** Runs a step once it can work (a list or a PDF still loading), at most 5 s. */
+	async function whenReady(step) {
+		for (let i = 0; i < 50; i++) {
+			try { if (step()) return; } catch { /* not there yet */ }
+			await new Promise((resolve) => setTimeout(resolve, 100));
+		}
+	}
+	function restorePanel(panel) {
+		if (panel.tab && state.tabs.some((tab) => tab.id === panel.tab)) activateTab(panel.tab);
+		else if (/^\/pdf\//.test(unbase(panel.url))) showPdf(panel.url);
+		else if (!panel.tab) showReport(panel.url, panel.name);
+		setPopup(panel.popup);
+		if (panel.shown) showPanelAgain(); else foldPanel();
+		if (panel.viewer) {
+			const view = shownFrame();
+			whenReady(() => view.contentWindow.plrViewer.goTo(panel.viewer));
+		}
+	}
+	/** Go to a stage where it was left; after a page load both start empty. */
+	async function goStage(stage) {
+		if (stageBusy || stageHere() === stage) return;
+		keepPlace();
+		stageBusy = true;
+		const place = places[stage];
+		const start = stage === 2 ? "synthesis" : "search";
+		const loaded = showLoading();
+		try {
+			let view = null;
+			state.autoCited = undefined; // the answers shown again are not replayed
+			// An unsent conversation is in no History: it starts anew.
+			if (place) view = await post(BASE + "/api/history/open", { id: place.id }).catch(() => null);
+			if (!view) view = await post(BASE + "/api/dialog/new", { start, ...(place && place.scope ? { scope: place.scope } : {}) });
+			await closeNotes();
+			closePanel();
+			loaded();
+			entryDismissed = "";
+			state.autoCited = undefined;
+			$("input").value = place ? place.input : "";
+			if (place) state.options = place.options;
+			if (place && place.chat) { state.chat = place.chat; state.keepChat = true; }
+			state.dialog = view;
+			render();
+			state.keepChat = false;
+			loadHistory();
+			$(`block-${stage}`).open = true;
+			if (stage === 1) { renderOptions(false); closePanel(); }
+			else if (place && place.panel) restorePanel(place.panel);
+			else closePanel();
+			if (place && place.notebook) await openNotebook(place.notebook);
+			else if (place && place.notes) {
+				await openNotes(place.notes);
+				if (place.notesPlace) state.notesApi.goTo(place.notesPlace);
+			}
+			// The panel as it was: opening notes shows a folded one again.
+			if (place && place.panel && !place.panel.shown) foldPanel();
+			if (place && !place.notes && !place.notebook) {
+				whenReady(() => { const thread = $("thread"); thread.scrollTop = place.top; return Math.abs(thread.scrollTop - place.top) < 2; });
+			}
+		} catch (error) { loaded(true); toast(error.message); }
+		stageBusy = false;
+	}
+	/** Shift+Tab: to the other stage (from the start screen to the last one). */
+	function stageKey(event) {
+		if (event.key !== "Tab" || !event.shiftKey || event.ctrlKey || event.altKey || event.metaKey || event.defaultPrevented) return;
+		// Windows with fields keep the key for going one field back.
+		if (document.querySelector("dialog[open]")) return;
+		event.preventDefault();
+		if (event.repeat) return;
+		const here = stageHere();
+		goStage(here ? 3 - here : lastStage);
+	}
+	document.addEventListener("keydown", stageKey);
+	/** The same key while a PDF or report in the panel has the focus. */
+	function stageKeyIn(view) {
+		try { view.contentDocument.addEventListener("keydown", stageKey); } catch { /* another origin */ }
+	}
+	for (const stage of [1, 2]) {
+		const block = $(`block-${stage}`);
+		$(`stage-${stage}`).addEventListener("click", (event) => {
+			event.preventDefault();
+			// The arrow folds; so does the title of the stage on screen.
+			if (event.target.closest(".stagefold") || stageHere() === stage) { block.open = !block.open; return; }
+			block.open = true;
+			if (NARROW.matches) setRail(false);
+			goStage(stage);
+		});
+	}
+
 	/* The sidebar folds away and comes back by the handle on its right
 	   border (at the left edge while folded); kept per browser. */
 	(() => {

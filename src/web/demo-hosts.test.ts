@@ -8,7 +8,7 @@
  *
  * Scanned: every package module the demo server reaches, the demo runtime,
  * and the interface files. Not scanned: pdf.js (static/pdfjs.mjs, copied
- * from the unpdf package at build time), which reads only the PDF it is
+ * from the unpdf package at build time, and static/pdfjs/), which reads only the PDF it is
  * given; its text holds XML namespace names, not requests.
  */
 
@@ -56,7 +56,7 @@ const files = [
 	...readdirSync(join(HERE, "demo", "runtime"), { recursive: true, withFileTypes: true })
 		.filter((entry) => entry.isFile())
 		.map((entry) => join(entry.parentPath, entry.name)),
-	...readdirSync(join(HERE, "static")).filter((name) => name !== "pdfjs.mjs").map((name) => join(HERE, "static", name)),
+	...readdirSync(join(HERE, "static")).filter((name) => !name.startsWith("pdfjs") || name === "pdfjs-find.mjs").map((name) => join(HERE, "static", name)),
 ];
 assert.ok(files.length > 50, "the scan reaches the demo's modules");
 

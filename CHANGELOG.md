@@ -6,8 +6,31 @@ All notable changes to this package are listed here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- Browser: Shift+Tab, or a click on a stage's title in the sidebar,
+  switches between search and paper work; each comes back as it was left
+  (conversation, notes, PDF page, scroll position, unsent text).
+- Search results: sort by journal score.
+- Author window: "Find all works" searches everything the author has
+  published.
+
+### Changed
+
+- Notes: Shift+Tab no longer outdents; use the outdent button.
+- Search results: the sort order "Relevance" is now called "Best match".
+
 ### Fixed
 
+- All works of an author: works of other people with a similar name move to
+  the dropped records.
+- PDF viewer: scanned pages no longer stay white.
+- PDF viewer: no empty grey panel while another PDF opens.
+- Paper tabs keep their place in the PDF; a paper opened after a chat over
+  several papers shows at the first click; a citation clicked again goes
+  back to its passage.
+- Browser: opening the library no longer holds up PDFs and clicks for
+  seconds while PDFs without metadata are looked up again.
 - Terminal dialogs: capital letters and shifted characters (such as `"`
   and `:`) are typed in terminals that send them as key codes, such as
   GNOME Terminal.

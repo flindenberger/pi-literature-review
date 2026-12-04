@@ -39,7 +39,7 @@ const TOOLS = [
 	["|"],
 	["ul", svg('<path d="M10 7h10M10 12h10M10 17h10"/><circle cx="5" cy="7" r="1" fill="currentColor"/><circle cx="5" cy="12" r="1" fill="currentColor"/><circle cx="5" cy="17" r="1" fill="currentColor"/>'), "List (- and a space; Enter twice ends it)"],
 	["ol", svg('<path d="M10 7h10M10 12h10M10 17h10"/><path d="M4 5.5l1.2-.7v4M3.8 13.3c.4-.6 1.9-.7 1.9.4 0 .8-1.9 1.6-1.9 2.3h2" stroke-width="1.3"/>'), "Numbered list (1. and a space; Enter twice ends it)"],
-	["outdent", svg('<path d="M11 6h9M11 12h9M11 18h9M7 9l-3 3 3 3"/>'), "Outdent (Shift+Tab)"],
+	["outdent", svg('<path d="M11 6h9M11 12h9M11 18h9M7 9l-3 3 3 3"/>'), "Outdent"],
 	["indent", svg('<path d="M11 6h9M11 12h9M11 18h9M4 9l3 3-3 3"/>'), "Indent (Tab): the first line, with text selected the whole block; in a list it nests the item"],
 	["table", svg('<rect x="3.5" y="5" width="17" height="14" rx="1"/><path d="M3.5 10h17M3.5 14.5h17M9.5 5v14M15 5v14"/>', 1.6), "Table tools"],
 	["hr", svg('<path d="M4 12h16"/>'), "Divider line"],
@@ -777,29 +777,29 @@ export function createNotes(app) {
 			}
 		}
 		// Tab in a table: the next cell; after the last cell a new row.
-		// Elsewhere Tab indents and Shift+Tab outdents.
-		if (event.key === "Tab" && !mod && !event.altKey) {
+		// Elsewhere Tab indents (Shift+Tab switches the stage, app.js).
+		if (event.key === "Tab" && !event.shiftKey && !mod && !event.altKey) {
 			const cell = caretCell();
 			if (!cell) {
 				event.preventDefault();
 				commit();
 				wrapLoose();
-				shiftLevel(event.shiftKey ? -1 : 1);
+				shiftLevel(1);
 				changed();
 				commit();
 				return;
 			}
 			event.preventDefault();
 			const cells = [...cell.closest("table").querySelectorAll("th, td")];
-			let next = cells[cells.indexOf(cell) + (event.shiftKey ? -1 : 1)];
-			if (!next && !event.shiftKey) {
+			const next = cells[cells.indexOf(cell) + 1];
+			if (!next) {
 				commit();
 				placeCaret(cell);
 				tableCommand("rowBelow");
 				changed();
 				return;
 			}
-			if (next) placeCaret(next);
+			placeCaret(next);
 		}
 		if (event.key === "Escape" && clipping) cancelClip();
 	});
@@ -1823,9 +1823,28 @@ export function createNotes(app) {
 		app.shell.classList.remove("notes-open");
 	}
 
+	/** Where the reader is in the note: scroll position and cursor. */
+	function place() {
+		const selection = getSelection();
+		const range = selection.rangeCount && paper.contains(selection.anchorNode) ? selection.getRangeAt(0).cloneRange() : null;
+		return { base: note.base, top: scrollBox.scrollTop, range };
+	}
+	function goTo(spot) {
+		if (section.hidden || spot.base !== note.base) return;
+		paper.focus({ preventScroll: true });
+		if (spot.range && paper.contains(spot.range.startContainer)) {
+			const selection = getSelection();
+			selection.removeAllRanges();
+			selection.addRange(spot.range);
+		}
+		scrollBox.scrollTop = spot.top;
+	}
+
 	return {
 		open,
 		close,
+		place,
+		goTo,
 		isOpen: () => !section.hidden,
 		base: () => (section.hidden ? null : note.base),
 		insertImage,

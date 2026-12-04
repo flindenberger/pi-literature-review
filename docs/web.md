@@ -42,6 +42,7 @@ Models in detail: [Requirements](requirements.md). How the installed command run
 
 - Every page load opens a new conversation on the start screen. The previous one stays in History; a running job keeps running in it.
 - The package name in the rail also returns to the start screen.
+- **Shift+Tab**, or a click on a stage's title in the rail, switches between search and paper work. Each stage comes back as it was left: conversation, notes or notebook, PDF page and zoom, scroll position, unsent text. After a page load both start empty. The arrow beside the title folds the block. In a window with fields Shift+Tab goes one field back; inside marimo the key belongs to marimo.
 - Switching to a chat, notes or a notebook: the old view goes at once; the pulsing pi mark shows only when loading takes longer than 0.4 s, and the new view fades in.
 - Narrow screens (48 rem and less, phones): one column. The rail is a drawer from the left, closed at start, opened by the menu button top left; choosing an entry or tapping beside it closes it. The panel covers the whole screen.
 - Status line: model, embeddings and thinking levels. A local model or embedding server that does not answer shows a red dot (probed on every state read).
@@ -99,7 +100,7 @@ Empty box plus ticked authors lists all their work ("Works by A and B"):
 - All years, up to 200 records per source, no keyword blocks, no model call, no code sources.
 - OpenAlex by author id; CrossRef and arXiv by name; Semantic Scholar skipped.
 - Works without an abstract stay in the list.
-- Names match by surname and first initial ("Carl Legleiter" = "Carl J. Legleiter"), so namesakes are filtered out.
+- Names match by surname and first initial ("Carl Legleiter" = "Carl J. Legleiter"). Works of namesakes move to the dropped records ([how they are told apart](search.md#author-only-search)).
 
 ## Results
 
@@ -134,7 +135,7 @@ The filter button opens a table. Filters apply instantly to the loaded list.
 
 - Type, code / data, journal and author choices carry counts.
 - **Clear filters** resets. **Search again with these filters** sends period and citations to the sources as a new query.
-- Sort: Relevance, Most cited, Newest.
+- Sort: Best match (papers matching every keyword block first, then in the order of the databases), Most cited, Newest, Journal score (highest first, papers without one last).
 
 ### Toolbar
 
@@ -181,6 +182,7 @@ A click on an author name (`GET /api/author`):
 - The author is found through the card's work (DOI, or an arXiv id's DataCite DOI) and its OpenAlex authorships, matched by surname and first initial.
 - Place of work: current employment from the public ORCID record (pub.orcid.org, no key, no contact address sent). Without an ORCID at OpenAlex, an ORCID record with the same name that lists the card's DOI is used. Else OpenAlex's last known institution.
 - Also: earlier institutions, works, citations, h-index, citations per year, three topics, ORCID and OpenAlex links.
+- **Find all works** starts a new search for everything the author has published (no search words, all years); the current search stays in History.
 - Answers are cached for six hours.
 
 ## Paper chat
@@ -323,7 +325,7 @@ One note per library paper, written beside its PDF.
 - While the notepad is open, a paper title in the library opens that paper's note and PDF.
 - Editing: as it looks (no Markdown on screen). Toolbar: undo, redo, normal text, three heading sizes, bold, italic, code, list, numbered list, outdent, indent, table tools, divider line, clip from the PDF, quote from the PDF, paper details. Pressed buttons follow the caret.
 - Typing: `# `, `## `, `### `, `- `, `1. ` and `> ` at the start of an empty line start that block. Enter twice ends a list or a quote. Code: with text selected the button marks it; without, what is typed next is code until the button is pressed again.
-- Indent: Tab or the indent button nests a list item under the one before it (up to three levels) or indents a paragraph (up to three steps): without a selection only its first line, with text selected the whole paragraphs; Shift+Tab or outdent goes back (the first-line indent first), at the top of a list out of it. Stored as nested Markdown lists (two spaces per level under `-`, three under `1.`) and, for paragraphs, two em spaces (U+2003) per step, followed by four en spaces (U+2002) per first-line step. Ctrl+Z / Ctrl+Shift+Z (Ctrl+Y) use the notepad's own history (typing is grouped per pause; every command is a step).
+- Indent: Tab or the indent button nests a list item under the one before it (up to three levels) or indents a paragraph (up to three steps): without a selection only its first line, with text selected the whole paragraphs; the outdent button goes back (the first-line indent first), at the top of a list out of it. Stored as nested Markdown lists (two spaces per level under `-`, three under `1.`) and, for paragraphs, two em spaces (U+2003) per step, followed by four en spaces (U+2002) per first-line step. Ctrl+Z / Ctrl+Shift+Z (Ctrl+Y) use the notepad's own history (typing is grouped per pause; every command is a step).
 - Tables: the table button opens a second row: insert a table, then (with the caret in a table) a row below, a column right, delete the row, the column or the table. Tab moves to the next cell and adds a row after the last one. Column widths follow the content (Markdown tables store none).
 - Removing a table or picture: Backspace at the start of the line after it (Delete at the end of the line before it) selects it, a second press removes it; a click on a picture selects it too. A divider line goes at the first press.
 - Clip: the camera button or Ctrl+Shift+S turns the PDF viewer grey with a crosshair (the dragged rectangle shows the page as it is); the dragged rectangle is drawn anew from the PDF at 3 pixels per point (at most 4000 px a side) and lands where the caret was, captioned "Author Year, p. N" with a link to the page. Esc or the button again cancels.
