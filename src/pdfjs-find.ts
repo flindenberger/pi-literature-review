@@ -179,7 +179,14 @@ export function pdfjsQueryRegExp(rawQuery: string): RegExp | null {
 export function viewerFindsPhrase(phrase: string, page: string): boolean {
 	if (!phrase || !page) return false;
 	const regexp = pdfjsQueryRegExp(phrase);
-	return regexp ? regexp.test(page) : false;
+	if (!regexp) return false;
+	try {
+		return regexp.test(page);
+	} catch {
+		// V8 throws "Stack overflow" from test(), not from the constructor, on very
+		// long punctuation-dense phrases. A failure here costs a highlight, never the index.
+		return false;
+	}
 }
 
 /**

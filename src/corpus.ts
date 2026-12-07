@@ -308,8 +308,9 @@ export function matchLibrary(root: string, onWarn: (message: string) => void, op
 /** Index file schema; older schemas are silently re-indexed -- an index is
  * derived data, the PDF stays the ground truth. 3: text extraction runs
  * with the Math.sumPrecise polyfill (loadUnpdf) -- indexes cut from the
- * ligature-less text of older schemas must be rebuilt. */
-export const INDEX_SCHEMA = 3;
+ * ligature-less text of older schemas must be rebuilt. 4: <latexit> blobs are
+ * stripped at extraction -- indexes of schema 3 may be half base64. */
+export const INDEX_SCHEMA = 4;
 
 export interface IndexedChunk {
 	id: number;

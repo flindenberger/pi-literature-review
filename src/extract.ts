@@ -93,10 +93,16 @@ export async function extractFirstPages(bytes: Uint8Array, count: number): Promi
  * Nothing more: two-column reading-order imperfections are accepted and
  * disclosed, not "repaired".
  */
+/** LaTeXiT equation sources: some PDFs (often arXiv papers with figures made in
+ * LaTeXiT/TikZ) carry them as invisible text, `<latexit sha1_base64="...">` plus base64.
+ * They are not content and can make up half of a paper's text. */
+const LATEXIT_BLOB = /<latexit\b[^<>]*>[\s\S]*?<\/latexit>/gu;
+
 export function cleanPageText(raw: string): string {
 	const lines = raw.split("\n").filter((line) => !/^\s*\d{1,4}\s*$/.test(line));
 	return lines
 		.join("\n")
+		.replace(LATEXIT_BLOB, " ")
 		.replace(/(\p{L})-\n\s*(\p{Ll})/gu, "$1$2")
 		.replace(/(\p{L})-\n\s*([\p{L}\p{N}])/gu, "$1-$2")
 		.replace(/\s+/g, " ")

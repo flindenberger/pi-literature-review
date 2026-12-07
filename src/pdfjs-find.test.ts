@@ -72,6 +72,10 @@ import { NFKC_NORMALIZE_CHARS, PDFJS_OPTIONS, pdfjsNormalize, pdfjsQueryRegExp, 
 	assert.equal(viewerFindsPhrase("Sentinel-2 imagery", page), false);
 	assert.equal(viewerFindsPhrase("", page), false);
 	assert.equal(viewerFindsPhrase("anything", ""), false);
+	// A very long punctuation-dense phrase (base64 junk) makes V8 throw "Stack overflow"
+	// from test(); it must come back as not found instead of aborting indexing.
+	const junk = Array.from({ length: 4000 }, (_, i) => `a${i % 10}+/=`).join(" ");
+	assert.equal(viewerFindsPhrase(junk, `zzz ${junk.slice(0, 50)}`), false);
 
 	// A phrase our cleanup would produce from a ligature break is NOT
 	// findable, while the viewer's own wording is -- the whole reason the

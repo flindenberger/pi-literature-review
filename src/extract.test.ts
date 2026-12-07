@@ -32,6 +32,12 @@ import { pdfjsNormalize } from "./pdfjs-find.ts";
 	// Numbers inside a sentence line are content, not furniture.
 	assert.equal(cleanPageText("reduced to 68.1% of\n2 rivers"), "reduced to 68.1% of 2 rivers");
 	assert.equal(cleanPageText("  \n \n"), "");
+	// LaTeXiT equation sources (invisible base64 text in some PDFs) are dropped, across lines.
+	assert.equal(
+		cleanPageText('draft model <latexit sha1_base64="c6UXSqtNdF=">AAAB+XicbVDLTgJBEJzFF\n+Jr1aOXic</latexit> accepts tokens'),
+		"draft model accepts tokens",
+	);
+	assert.equal(cleanPageText("a <latexit>x</latexit> b <latexit sha1_base64=\"y\">z</latexit> c"), "a b c");
 }
 
 /* ---------------- isExtractionUsable ---------------- */
