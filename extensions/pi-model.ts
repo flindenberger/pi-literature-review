@@ -23,6 +23,16 @@ import { OUTPUT_RESERVE_TOKENS } from "../src/synthesis.ts";
 import type { GenerateCall, ModelProvider } from "../src/provider.ts";
 import { transcript, type NotebookTarget } from "../src/web/nbrelay.ts";
 
+/** The pi session id. pi-ai's OpenCode providers send it as x-opencode-session; OpenCode Go rejects requests
+ * without that header (400 MissingSessionID). Pi's own agent loop passes it; calls made here must too. */
+const piSessionId = (ctx: ExtensionContext): string | undefined => ctx.sessionManager?.getSessionId?.() || undefined;
+
+const OPENCODE_HOST = /^https?:\/\/([^/]+\.)?opencode\.ai(:|\/|$)/i;
+
+/** True for a model served by OpenCode (Zen or Go), including custom providers pointing at it. */
+const isOpenCode = (model: { provider: string; baseUrl?: string }): boolean =>
+	model.provider === "opencode" || model.provider === "opencode-go" || OPENCODE_HOST.test(model.baseUrl ?? "");
+
 export async function completeWithPiModel(ctx: ExtensionContext, options: GenerateCall, model = ctx.model): Promise<string> {
 	if (!model) throw new Error("no model selected in pi");
 	// No `reasoning` level = pi-ai sends no effort and switches template
@@ -37,6 +47,7 @@ export async function completeWithPiModel(ctx: ExtensionContext, options: Genera
 		...(thinking ? { reasoning: level } : {}),
 		maxTokens: (options.maxTokens ?? 512) + (level !== "off" ? THINKING_TOKENS[level] : 0),
 		signal: options.signal,
+		sessionId: piSessionId(ctx),
 	}).result();
 	if (response.stopReason === "error" || response.stopReason === "aborted") {
 		throw new Error(response.errorMessage || `generation ${response.stopReason}`);
@@ -158,6 +169,9 @@ export async function notebookTarget(ctx: ExtensionContext, fallback: ExtensionC
 		const headers: Record<string, string> = { ...(model.headers ?? {}) };
 		for (const [key, value] of Object.entries(auth.headers ?? {})) if (typeof value === "string") headers[key] = value;
 		if (auth.apiKey) headers.authorization = `Bearer ${auth.apiKey}`;
+		// This path bypasses pi-ai, so the OpenCode session header is added here.
+		const sessionId = piSessionId(ctx);
+		if (sessionId && isOpenCode(model) && !Object.keys(headers).some((key) => key.toLowerCase() === "x-opencode-session")) headers["x-opencode-session"] = sessionId;
 		return { kind: "openai", v1: (auth.baseUrl || model.baseUrl).replace(/\/+$/, ""), headers, model: model.id, label, local, reasoning: Boolean(model.reasoning), ...(model.contextWindow ? { contextWindow: model.contextWindow } : {}) };
 	}
 	return {
@@ -168,7 +182,7 @@ export async function notebookTarget(ctx: ExtensionContext, fallback: ExtensionC
 			const response = await ctx.modelRegistry.streamSimple(model, {
 				systemPrompt: system,
 				messages: [{ role: "user", content: transcript(turns), timestamp: Date.now() }],
-			}, { ...(thinking !== "off" && model.reasoning ? { reasoning: thinking } : {}), maxTokens: 8192, signal }).result();
+			}, { ...(thinking !== "off" && model.reasoning ? { reasoning: thinking } : {}), maxTokens: 8192, signal, sessionId: piSessionId(ctx) }).result();
 			if (response.stopReason === "error" || response.stopReason === "aborted") throw new Error(response.errorMessage || `generation ${response.stopReason}`);
 			return response.content.filter((part): part is { type: "text"; text: string } => part.type === "text").map((part) => part.text).join("");
 		},

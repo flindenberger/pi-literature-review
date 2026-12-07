@@ -19,17 +19,22 @@ const { piSessionProvider } = await import("../extensions/pi-model.ts");
 const piModel = { provider: "llama-server", id: "unsloth/Qwen3.5-9B", name: "Qwen 9B", api: "openai-completions", baseUrl: "http://127.0.0.1:8080/v1/" };
 const other = { provider: "ollama", id: "qwen3:8b", name: "qwen3:8b", api: "openai-completions", baseUrl: "http://127.0.0.1:11434/v1" };
 const remote = { provider: "anthropic", id: "claude-x", name: "Claude X", api: "anthropic-messages", baseUrl: "https://api.example.com" };
+// Not offered as a choice; reached by name only (the notebook setting).
+const opencode = { provider: "opencode-go", id: "deepseek-v4.1-flash", name: "DeepSeek", api: "openai-completions", baseUrl: "https://opencode.ai/zen/go/v1" };
 const used: string[] = [];
+const sessionIds: Array<string | undefined> = [];
 let setModelCalls = 0;
 const ctx = {
 	model: piModel,
 	setModel: async () => { setModelCalls++; return true; },
+	sessionManager: { getSessionId: () => "sess-1" },
 	modelRegistry: {
 		getAvailable: () => [piModel, other, remote],
-		find: (provider: string, id: string) => [piModel, other, remote].find((m) => m.provider === provider && m.id === id),
+		find: (provider: string, id: string) => [piModel, other, remote, opencode].find((m) => m.provider === provider && m.id === id),
 		getApiKeyAndHeaders: async (model: { provider: string }) => ({ ok: true, apiKey: model.provider === "llama-server" ? "local-key" : undefined, headers: { "x-extra": "1" } }),
-		streamSimple: (model: { provider: string; id: string }) => {
+		streamSimple: (model: { provider: string; id: string }, _context: unknown, options?: { sessionId?: string }) => {
 			used.push(`${model.provider}/${model.id}`);
+			sessionIds.push(options?.sessionId);
 			return { result: async () => ({ stopReason: "stop", content: [{ type: "text", text: "ok" }] }) };
 		},
 	},
@@ -75,5 +80,15 @@ assert.equal(bridged.local, false);
 if (bridged.kind === "text") assert.equal(await bridged.complete("s", [{ role: "user", text: "u" }], "off", AbortSignal.timeout(1000)), "ok");
 assert.equal(used.at(-1), "anthropic/claude-x");
 assert.equal(setModelCalls, 0);
+
+// Every call carries pi's session id: pi-ai's OpenCode providers turn it into
+// x-opencode-session, without which OpenCode Go answers 400 MissingSessionID.
+assert.deepEqual(sessionIds, ["sess-1", "sess-1", "sess-1"]);
+// The direct OpenAI path bypasses pi-ai: the header is set here, for OpenCode only
+// (the llama-server target above got none).
+updateStoredConfig({ notebookModel: "opencode-go/deepseek-v4.1-flash" });
+const openCodeDirect = await provider.notebookTarget!();
+assert.equal(openCodeDirect.kind, "openai");
+if (openCodeDirect.kind === "openai") assert.deepEqual(openCodeDirect.headers, { "x-extra": "1", "x-opencode-session": "sess-1" });
 
 console.log("pimodel.test.ts: all assertions passed");
