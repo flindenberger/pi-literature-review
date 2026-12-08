@@ -235,6 +235,18 @@ function makeDeps(overrides: Partial<CorpusDeps> = {}): {
 	assert.equal(saved.get("/index/p.json")!.chunking, CHUNK_SIGNATURE);
 }
 
+// An index that still holds LaTeXiT sources is rebuilt; the rest stay cached.
+{
+	const { deps, calls, saved } = makeDeps();
+	await ensureIndexed([paper], "/index", "emb-model", deps);
+	const clean = saved.get("/index/p.json")!;
+	await ensureIndexed([paper], "/index", "emb-model", deps);
+	assert.deepEqual(calls, { extract: 1, embed: 1 });
+	saved.set("/index/p.json", { ...clean, chunks: [{ ...clean.chunks[0], text: 'x <latexit sha1_base64="a">AAAB</latexit> y' }] });
+	await ensureIndexed([paper], "/index", "emb-model", deps);
+	assert.deepEqual(calls, { extract: 2, embed: 2 });
+}
+
 // Honest failures: scanned PDF and a throwing extractor are reported and
 // skipped; the run continues and never saves a broken index.
 {

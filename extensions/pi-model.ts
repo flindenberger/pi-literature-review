@@ -33,6 +33,12 @@ const OPENCODE_HOST = /^https?:\/\/([^/]+\.)?opencode\.ai(:|\/|$)/i;
 const isOpenCode = (model: { provider: string; baseUrl?: string }): boolean =>
 	model.provider === "opencode" || model.provider === "opencode-go" || OPENCODE_HOST.test(model.baseUrl ?? "");
 
+/** The session id for a call made here, for OpenCode models only. Other providers key
+ * state on it too (Codex: its WebSocket and the conversation's continuation; OpenAI:
+ * the prompt cache), and these side calls must not touch the state of pi's own chat. */
+const sessionIdFor = (ctx: ExtensionContext, model: { provider: string; baseUrl?: string }): string | undefined =>
+	isOpenCode(model) ? piSessionId(ctx) : undefined;
+
 export async function completeWithPiModel(ctx: ExtensionContext, options: GenerateCall, model = ctx.model): Promise<string> {
 	if (!model) throw new Error("no model selected in pi");
 	// No `reasoning` level = pi-ai sends no effort and switches template
@@ -47,7 +53,7 @@ export async function completeWithPiModel(ctx: ExtensionContext, options: Genera
 		...(thinking ? { reasoning: level } : {}),
 		maxTokens: (options.maxTokens ?? 512) + (level !== "off" ? THINKING_TOKENS[level] : 0),
 		signal: options.signal,
-		sessionId: piSessionId(ctx),
+		sessionId: sessionIdFor(ctx, model),
 	}).result();
 	if (response.stopReason === "error" || response.stopReason === "aborted") {
 		throw new Error(response.errorMessage || `generation ${response.stopReason}`);
@@ -170,8 +176,8 @@ export async function notebookTarget(ctx: ExtensionContext, fallback: ExtensionC
 		for (const [key, value] of Object.entries(auth.headers ?? {})) if (typeof value === "string") headers[key] = value;
 		if (auth.apiKey) headers.authorization = `Bearer ${auth.apiKey}`;
 		// This path bypasses pi-ai, so the OpenCode session header is added here.
-		const sessionId = piSessionId(ctx);
-		if (sessionId && isOpenCode(model) && !Object.keys(headers).some((key) => key.toLowerCase() === "x-opencode-session")) headers["x-opencode-session"] = sessionId;
+		const sessionId = sessionIdFor(ctx, model);
+		if (sessionId && !Object.keys(headers).some((key) => key.toLowerCase() === "x-opencode-session")) headers["x-opencode-session"] = sessionId;
 		return { kind: "openai", v1: (auth.baseUrl || model.baseUrl).replace(/\/+$/, ""), headers, model: model.id, label, local, reasoning: Boolean(model.reasoning), ...(model.contextWindow ? { contextWindow: model.contextWindow } : {}) };
 	}
 	return {
@@ -182,7 +188,7 @@ export async function notebookTarget(ctx: ExtensionContext, fallback: ExtensionC
 			const response = await ctx.modelRegistry.streamSimple(model, {
 				systemPrompt: system,
 				messages: [{ role: "user", content: transcript(turns), timestamp: Date.now() }],
-			}, { ...(thinking !== "off" && model.reasoning ? { reasoning: thinking } : {}), maxTokens: 8192, signal, sessionId: piSessionId(ctx) }).result();
+			}, { ...(thinking !== "off" && model.reasoning ? { reasoning: thinking } : {}), maxTokens: 8192, signal, sessionId: sessionIdFor(ctx, model) }).result();
 			if (response.stopReason === "error" || response.stopReason === "aborted") throw new Error(response.errorMessage || `generation ${response.stopReason}`);
 			return response.content.filter((part): part is { type: "text"; text: string } => part.type === "text").map((part) => part.text).join("");
 		},

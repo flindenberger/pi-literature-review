@@ -36,6 +36,12 @@ All notable changes to this package are listed here. The format follows
   GNOME Terminal.
 - Library: a PDF folder inside another PDF folder (such as a download
   folder) is listed as its subfolder, not a second time at the top.
+- OpenCode models in pi (OpenCode Zen and Go) work for paper chats,
+  reports and coding notebooks; OpenCode Go refused every call without
+  pi's session id. Thanks to Paulo Rodrigues (@PauloFRC).
+- PDFs with hidden LaTeXiT equation sources (some arXiv papers) no longer
+  stop indexing; those sources are left out of the index, and indexes that
+  still hold them are rebuilt once. Thanks to Paulo Rodrigues (@PauloFRC).
 
 ## [0.5.1] - 2026-12-02
 

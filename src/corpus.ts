@@ -308,9 +308,15 @@ export function matchLibrary(root: string, onWarn: (message: string) => void, op
 /** Index file schema; older schemas are silently re-indexed -- an index is
  * derived data, the PDF stays the ground truth. 3: text extraction runs
  * with the Math.sumPrecise polyfill (loadUnpdf) -- indexes cut from the
- * ligature-less text of older schemas must be rebuilt. 4: <latexit> blobs are
- * stripped at extraction -- indexes of schema 3 may be half base64. */
-export const INDEX_SCHEMA = 4;
+ * ligature-less text of older schemas must be rebuilt. */
+export const INDEX_SCHEMA = 3;
+
+/** True when an index still holds LaTeXiT equation sources (`<latexit ...>`
+ * plus base64), which extraction strips now. Such an index is rebuilt; the
+ * others stay valid, so no schema change forces a full re-index. */
+export function holdsLatexit(index: Pick<PaperIndex, "chunks">): boolean {
+	return index.chunks.some((chunk) => chunk.text.includes("<latexit"));
+}
 
 export interface IndexedChunk {
 	id: number;
@@ -422,7 +428,7 @@ export async function ensureIndexed(
 			// stale unverified label.
 			if (cached && cached.schema === INDEX_SCHEMA && cached.sha256 === hash
 				&& cached.embedding_model === embeddingModel && cached.paper.key === paper.key
-				&& cached.chunking === CHUNK_SIGNATURE) {
+				&& cached.chunking === CHUNK_SIGNATURE && !holdsLatexit(cached)) {
 				indexes.push(cached);
 				progress(`index ${i + 1}/${papers.length}: ${paper.base} (cached)`);
 				continue;

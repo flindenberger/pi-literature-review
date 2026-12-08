@@ -81,9 +81,14 @@ if (bridged.kind === "text") assert.equal(await bridged.complete("s", [{ role: "
 assert.equal(used.at(-1), "anthropic/claude-x");
 assert.equal(setModelCalls, 0);
 
-// Every call carries pi's session id: pi-ai's OpenCode providers turn it into
+// pi's session id goes only to OpenCode models: other providers key their own
+// state on it (Codex: the conversation's continuation), which side calls must not touch.
+assert.deepEqual(sessionIds, [undefined, undefined, undefined]);
+// An OpenCode model gets it: pi-ai's OpenCode providers turn it into
 // x-opencode-session, without which OpenCode Go answers 400 MissingSessionID.
-assert.deepEqual(sessionIds, ["sess-1", "sess-1", "sess-1"]);
+const { completeWithPiModel } = await import("../extensions/pi-model.ts");
+assert.equal(await completeWithPiModel(ctx, { system: "s", user: "u" }, opencode as never), "ok");
+assert.equal(sessionIds.at(-1), "sess-1");
 // The direct OpenAI path bypasses pi-ai: the header is set here, for OpenCode only
 // (the llama-server target above got none).
 updateStoredConfig({ notebookModel: "opencode-go/deepseek-v4.1-flash" });

@@ -83,6 +83,11 @@ export async function extractFirstPages(bytes: Uint8Array, count: number): Promi
 	}
 }
 
+/** LaTeXiT equation sources: some PDFs (often arXiv papers with figures made in
+ * LaTeXiT/TikZ) carry them as invisible text, `<latexit sha1_base64="...">` plus base64.
+ * They are not content and can make up half of a paper's text. */
+const LATEXIT_BLOB = /<latexit\b[^<>]*>[\s\S]*?<\/latexit>/gu;
+
 /**
  * Deterministic cleanup of one raw page:
  *  - drop page-furniture lines (bare page numbers)
@@ -93,11 +98,6 @@ export async function extractFirstPages(bytes: Uint8Array, count: number): Promi
  * Nothing more: two-column reading-order imperfections are accepted and
  * disclosed, not "repaired".
  */
-/** LaTeXiT equation sources: some PDFs (often arXiv papers with figures made in
- * LaTeXiT/TikZ) carry them as invisible text, `<latexit sha1_base64="...">` plus base64.
- * They are not content and can make up half of a paper's text. */
-const LATEXIT_BLOB = /<latexit\b[^<>]*>[\s\S]*?<\/latexit>/gu;
-
 export function cleanPageText(raw: string): string {
 	const lines = raw.split("\n").filter((line) => !/^\s*\d{1,4}\s*$/.test(line));
 	return lines
