@@ -129,7 +129,7 @@ The unchanged browser interface with its server running in the visitor's browser
 | `src/web/demo/worker.ts` | starts `server.ts` in a Web Worker; plays back the recorded paper chat; no model |
 | `src/web/demo/capture.ts` | turns one real paper chat (conversation + report JSON) into `example/<name>.json`; machine paths replaced by `{PDF}` |
 | `src/web/demo/example/blanch-2026.json` | the recorded example (Blanch et al. 2026, CC BY 4.0), with PDF address and SHA-256 |
-| `src/web/demo/runtime/boot.js` | page start: registers the Service Worker, starts the server in a SharedWorker (dedicated Worker as fallback), loads `static/app.js` |
+| `src/web/demo/runtime/boot.js` | page start: registers the Service Worker, starts the server in a SharedWorker (dedicated Worker as fallback), loads `static/app/main.js` from the folder of the build version |
 | `src/web/demo/runtime/worker-boot.js` | worker entry: Node globals, persisted files, server start |
 | `src/web/demo/runtime/sw.js` | Service Worker: hands `api/`, `files/`, `pdf/` requests to the worker |
 | `src/web/demo/runtime/shims/` | stand-ins for `node:fs` (in memory, mirrored to IndexedDB), `node:http`, `node:path`, `node:crypto`, buffer, globals, small modules |
@@ -142,11 +142,12 @@ Build output:
 |---|---|
 | `index.html` | the interface page, started by `v/<hash>/runtime/boot.js` |
 | `sw.js` | the Service Worker (at the root, so its scope is the whole demo) |
-| `static/` | the interface files and `pdfjs.mjs` |
+| `static/` | page parts, styles, the PDF viewer and `pdfjs.mjs` |
 | `v/<hash>/runtime/`, `v/<hash>/app/src/` | runtime and converted modules |
+| `v/<hash>/static/` | the page's modules (`app/`) and the notes editor they load (`notes.js`, `notemd.mjs`) |
 | `examples/` | the example JSON and its PDF |
 
-- `<hash>` is a content hash of the code. Interface files carry `?v=<hash>`, so a new build never mixes with a cached old one.
+- `<hash>` is a content hash of the code. The page's modules import each other by file name, so they lie in the versioned folder; `style.css` carries `?v=<hash>`. A new build never mixes with a cached old one.
 - `package.json` `files` excludes `src/web/demo/`, `src/web/demo-build.ts`, `src/web/uitest/`, `src/**/*.test.ts` and `src/fixtures/`.
 
 ## Dependencies
@@ -370,8 +371,37 @@ Adapter and engine of a stage share their basename.
 | `src/web/relaylog.ts` | the relay's log `system/logs/notebook-relay.log`: one line per request (time, notebook, model, status, ending, tokens, seconds, error), older half dropped past 512 KB |
 | `src/web/nbcontext.ts` | context of the notebook chat: the model's window (Pi data or the local server), token estimate corrected by the server's count, staged trimming with a stage kept per chat, marimo's cell updates folded into the first question when turns are left out, the parts of a request (instructions, method sections, tools, cells, conversation) |
 | `src/web/marimo-probe.ts` | upgrade probe for a marimo version (`node src/web/marimo-probe.ts [version]`; needs uv and the network) |
-| `src/web/static/` | `index.html`, `app.js`, `style.css`; `pdfview.html` + `pdfview.js` (PDF viewer with passage highlight); `prisma.html` (diagram viewer); `pdfjs-find.mjs` (generated) |
+| `src/web/static/` | `index.html`, `app/` (the page's modules, table below), `style.css`; `pdfview.html` + `pdfview.js` (PDF viewer with passage highlight); `prisma.html` (diagram viewer); `pdfjs-find.mjs` (generated) |
 | `src/provider.ts` | model provider interface and the endpoint provider for standalone use |
+
+</details>
+
+<details>
+<summary>The page's modules (<code>src/web/static/app/</code>)</summary>
+
+Plain JavaScript modules, loaded by the browser as they are (no build step).
+
+| File | Content |
+|---|---|
+| `main.js` | start of the page: calls the `wire...` functions in a fixed order, sets `window.plr`, loads the first state |
+| `core.js` | page state, element and escape helpers, mount path, HTTP calls, toast, inline markup, common icons; imports nothing |
+| `conversation.js` | messages, answers with citation marks, working lines, start screen, entry layout with typed examples, `render()`, sending answers |
+| `results.js` | result cards, filters, sort, ticks; the window over the list (contact address, download, keywords) |
+| `request.js` | the request box: "+" menu with its options, "@" author and journal mentions |
+| `paperchat.js` | the paper chat's box: sources, report button and window, uploads, quote card |
+| `panel.js` | the panel on the right: PDFs, reports, diagrams, tabs per paper, citation card, layout bar, enlarge, fold, download |
+| `rail.js` | status line and thinking menu, library tree, History per stage, switch between the two stages, PDF drops, the rail's fold |
+| `library.js` | PDF folders, ticks, the button bar of a row, the selection's menu, shared folders of several papers |
+| `paperinfo.js` | paper info window and author window |
+| `notesview.js` | notes view; loads the editor `static/notes.js` on first use |
+| `notebook.js` | coding notebook view: setup window, head with model and context buttons, start and status |
+| `live.js` | the SSE connection: dialog pushes, job progress, history and index updates |
+| `settings.js` | the Settings window |
+| `demo.js` | what only the browser demo does: install window, locked chat box, recorded example questions |
+
+- A module only defines. What has to run once (listeners, first values, elements added to the page) stands in its `wire...` function; `main.js` calls these in a fixed order. The modules import each other in circles, which is safe only under this rule.
+- A name assigned from another module needs a function in its own module (an imported name cannot be assigned).
+- `src/web/ui-names.test.ts` fails on a missing import or export.
 
 </details>
 

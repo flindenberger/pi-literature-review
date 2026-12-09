@@ -16,8 +16,10 @@
  *
  * Layout of <out-dir>: index.html (the interface page, started by
  * runtime/boot.js), sw.js (the Service Worker, at the root so its scope is
- * the whole demo), static/ (the interface files and pdf.js), runtime/
- * (boot, worker entry, shims), app/src/ (the converted package modules).
+ * the whole demo), static/ (page parts, styles, the PDF viewer and
+ * pdf.js) and v/<version>/, the code of this build: runtime/ (boot, worker
+ * entry, shims), app/src/ (the converted package modules), static/ (the
+ * page's own modules static/app/ and the notes editor they load).
  */
 
 import { createHash } from "node:crypto";
@@ -108,6 +110,10 @@ export async function examplePdf(example: { pdf: { name: string; url: string; sh
 }
 
 /** Hex digest over the given texts: the build's version name. */
+/** Interface files beside static/app/ that its modules load by a
+ * relative address: they go into the versioned folder with them. */
+const VERSIONED_STATIC = ["notes.js", "notemd.mjs"];
+
 function contentHash(texts: string[]): string {
 	const hash = createHash("sha256");
 	for (const text of texts) hash.update(text).update("\0");
@@ -124,7 +130,9 @@ export async function buildDemo(out: string, pdfCache: string | null = null): Pr
 	// Code that changes per build lives below v/<hash>/ and the interface
 	// files carry ?v=<hash>: GitHub Pages lets browsers keep files for ten
 	// minutes, and a new build must never mix with an old one.
-	const version = contentHash([...sources, ...runtimeFiles.map((file) => readFileSync(file, "utf8")), readFileSync(join(HERE, "static", "app.js"), "utf8"), readFileSync(join(HERE, "static", "notes.js"), "utf8"), readFileSync(join(HERE, "static", "notemd.mjs"), "utf8"), readFileSync(join(HERE, "static", "style.css"), "utf8")]);
+	const pageModules = readdirSync(join(HERE, "static", "app")).filter((name) => name.endsWith(".js")).sort().map((name) => join("app", name));
+	const versionedStatic = [...pageModules, ...VERSIONED_STATIC];
+	const version = contentHash([...sources, ...runtimeFiles.map((file) => readFileSync(file, "utf8")), ...versionedStatic.map((name) => readFileSync(join(HERE, "static", name), "utf8")), readFileSync(join(HERE, "static", "style.css"), "utf8")]);
 	const versioned = join(out, "v", version);
 	for (const [i, file] of modules.entries()) {
 		const target = join(versioned, "app", "src", relative(SRC, file)).replace(/\.ts$/, ".js");
@@ -135,16 +143,24 @@ export async function buildDemo(out: string, pdfCache: string | null = null): Pr
 	}
 	cpSync(join(HERE, "static"), join(out, "static"), { recursive: true });
 	cpSync(fileURLToPath(import.meta.resolve("unpdf/pdfjs")), join(out, "static", "pdfjs.mjs"));
+	// The page's modules import each other by file name, without ?v=: they
+	// live in the versioned folder instead.
+	for (const name of versionedStatic) {
+		mkdirSync(dirname(join(versioned, "static", name)), { recursive: true });
+		cpSync(join(HERE, "static", name), join(versioned, "static", name));
+		rmSync(join(out, "static", name));
+	}
+	rmSync(join(out, "static", "app"), { recursive: true });
 	cpSync(runtime, join(versioned, "runtime"), { recursive: true });
 	rmSync(join(versioned, "runtime", "sw.js"));
 	// The Service Worker stays at the root: its folder is its scope.
 	cpSync(join(runtime, "sw.js"), join(out, "sw.js"));
 	const page = readFileSync(join(HERE, "static", "index.html"), "utf8");
-	const app = '<script src="static/app.js"></script>';
+	const app = '<script type="module" src="static/app/main.js"></script>';
 	const style = 'href="static/style.css"';
-	if (!page.includes(app) || !page.includes(style)) throw new Error("static/index.html no longer loads static/app.js and static/style.css as expected");
+	if (!page.includes(app) || !page.includes(style)) throw new Error("static/index.html no longer loads static/app/main.js and static/style.css as expected");
 	writeFileSync(join(out, "index.html"), page
-		.replace(app, `<script src="v/${version}/runtime/boot.js" data-app="static/app.js?v=${version}"></script>`)
+		.replace(app, `<script src="v/${version}/runtime/boot.js" data-app="v/${version}/static/app/main.js"></script>`)
 		.replace(style, `href="static/style.css?v=${version}"`));
 	// The example paper chat and its PDF.
 	const examples = join(HERE, "demo", "example");

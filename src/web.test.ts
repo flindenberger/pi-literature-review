@@ -261,7 +261,9 @@ try {
 	const page = await fetch(`${base}/`, { headers: auth });
 	assert.equal(page.status, 200);
 	assert.match(await page.text(), /pi-literature-review/);
-	assert.equal((await fetch(`${base}/static/app.js`, { headers: auth })).status, 200);
+	assert.equal((await fetch(`${base}/static/app/main.js`, { headers: auth })).status, 200);
+	assert.equal((await fetch(`${base}/static/app/core.js`, { headers: auth })).status, 200);
+	assert.equal((await fetch(`${base}/static/app/..%2Fapp.js`, { headers: auth })).status, 404);
 	// The PDF viewer: its page, the shipped pdf.js build and the generated
 	// matching module (must equal src/pdfjs-find.ts minus types).
 	assert.equal((await fetch(`${base}/static/pdfview.html`, { headers: auth })).status, 200);

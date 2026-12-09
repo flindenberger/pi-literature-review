@@ -2115,6 +2115,8 @@ export async function startWebServer(options: WebServerOptions): Promise<WebServ
 		// The PDF viewer's pdf.js: the build the package already ships (unpdf).
 		if (method === "GET" && path === "/static/pdfjs.mjs") return serveFile(res, PDFJS_BUILD);
 		if (method === "GET" && path.startsWith("/static/pdfjs/")) return serveStatic(res, path.slice("/static/pdfjs/".length), join(STATIC_DIR, "pdfjs"));
+		// The page's own modules (static/app/) import each other by file name.
+		if (method === "GET" && path.startsWith("/static/app/")) return serveStatic(res, path.slice("/static/app/".length), join(STATIC_DIR, "app"));
 		if (method === "GET" && path.startsWith("/static/")) return serveStatic(res, path.slice("/static/".length));
 
 		// Output files: reports and sidecars from the three stage folders;

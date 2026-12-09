@@ -1,16 +1,16 @@
 /* Browser demo, page start: register the Service Worker, start the server
    in a (shared) Web Worker, connect the two, then load the unchanged interface
-   (static/app.js). A Service Worker that restarted asks for a new port. */
+   (static/app/main.js). A Service Worker that restarted asks for a new port. */
 
 // The build puts this script in a folder named after the build's content
-// hash (v/<hash>/runtime/) and names the interface script with the same
-// hash: a new build is always fetched fresh and starts its own server.
+// hash (v/<hash>/runtime/) and names the interface's start module in the
+// same folder: a new build is always fetched fresh and starts its own server.
 const BOOT_SCRIPT = document.currentScript;
 
 (async () => {
 	const here = new URL(".", location.href);
 	const own = BOOT_SCRIPT ? new URL(".", BOOT_SCRIPT.src) : new URL("runtime/", here);
-	const appScript = (BOOT_SCRIPT && BOOT_SCRIPT.dataset.app) || "static/app.js";
+	const appScript = (BOOT_SCRIPT && BOOT_SCRIPT.dataset.app) || "static/app/main.js";
 	const basePath = here.pathname.replace(/\/$/, "");
 	const fail = (text) => {
 		const box = document.getElementById("status");
@@ -54,6 +54,7 @@ const BOOT_SCRIPT = document.currentScript;
 	});
 
 	const app = document.createElement("script");
+	app.type = "module";
 	app.src = appScript;
 	document.body.appendChild(app);
 })();

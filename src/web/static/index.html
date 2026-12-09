@@ -16,7 +16,7 @@
          (logo.svg, inlined, links to pi.dev); everywhere (for now) the same mark as the favicon: a white bold
          italic serif pi on a dark disc, the glyph placed by its measured ink
          bounds, slightly below centre (optical balance).
-         app.js shows one of them from the provider kind. -->
+         app/rail.js shows one of them from the provider kind. -->
     <div class="brand">
       <a class="mark mark-pi" href="https://pi.dev" target="_blank" rel="noopener" title="pi.dev -- the coding agent this package extends" hidden><svg viewBox="140 140 520 520" aria-hidden="true"><path fill="#F09082" d="M165.29 165.29H517.36V400H400V282.65H165.29Z"/><path fill="#4D9ABF" d="M165.29 282.65H282.65V400H400V517.36H282.65V634.72H165.29Z"/><path fill="#F1BE58" d="M517.36 400H634.72V634.72H517.36Z"/></svg></a>
       <span class="mark mark-glyph" aria-hidden="true"><svg viewBox="0 0 32 32"><circle cx="16" cy="16" r="16" fill="currentColor"/><text x="15.72" y="22" text-anchor="middle" font-family="Georgia,serif" font-weight="700" font-style="italic" font-size="22" fill="#fff">&pi;</text></svg></span>
@@ -68,14 +68,14 @@
   </aside>
 
   <!-- "booting" hides the input box until the first dialog state is
-       drawn (app.js render), so the start screen does not flash a chat box. -->
+       drawn (app/conversation.js render), so the start screen does not flash a chat box. -->
   <!-- Narrow screens: the rail is a drawer, closed at start; this button
-       opens it, the backdrop closes it (style.css, app.js). -->
+       opens it, the backdrop closes it (style.css, app/rail.js). -->
   <div class="rail-backdrop" id="rail-backdrop" aria-hidden="true"></div>
   <section class="chat booting">
     <button type="button" class="rail-toggle" id="btn-rail" aria-label="Menu" aria-controls="rail" aria-expanded="false" title="Menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
     <!-- While the page starts: an invisible copy of the start screen
-         (app.js heroHtml, same lines and tiles) holds the pi mark exactly
+         (app/conversation.js heroHtml, same lines and tiles) holds the pi mark exactly
          where the real start screen puts it; the mark pulses after a short
          wait. The first render replaces it. Keep in step with heroHtml. -->
     <div class="viewbar chatview" id="viewbar-chat" hidden>
@@ -286,6 +286,6 @@
   </div>
 </dialog>
 
-<script src="static/app.js"></script>
+<script type="module" src="static/app/main.js"></script>
 </body>
 </html>

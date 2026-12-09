@@ -4,7 +4,7 @@
    Markdown (notemd.mjs, the same rules the server uses), images as files
    next to the note. Lists, quotes, tables, lines and figures are built by
    this script (the browser's own commands nest them unpredictably), so it
-   keeps its own undo history too. app.js loads this module on first use
+   keeps its own undo history too. app/notesview.js loads this module on first use
    and passes the few things it shares (createNotes(app)). */
 
 const query = new URL(import.meta.url).search;
@@ -777,7 +777,7 @@ export function createNotes(app) {
 			}
 		}
 		// Tab in a table: the next cell; after the last cell a new row.
-		// Elsewhere Tab indents (Shift+Tab switches the stage, app.js).
+		// Elsewhere Tab indents (Shift+Tab switches the stage, app/rail.js).
 		if (event.key === "Tab" && !event.shiftKey && !mod && !event.altKey) {
 			const cell = caretCell();
 			if (!cell) {

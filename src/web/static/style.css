@@ -190,7 +190,7 @@ button.primary:hover { background: #000000; }
 .hero.boot .hero-mark { animation: boot-pulse 1.4s ease-in-out 0.4s infinite; }
 @keyframes boot-pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } }
 @media (prefers-reduced-motion: reduce) { .hero.boot .hero-mark { animation: none; } }
-/* Between two views (app.js showLoading): the old one is out of sight
+/* Between two views (app/conversation.js showLoading): the old one is out of sight
    until the new one is there; the new one comes in softly. */
 .chat.switching .thread > *, .chat.switching .composer-wrap { visibility: hidden; }
 @keyframes soft-in { from { opacity: 0; } }
@@ -408,7 +408,7 @@ button.primary:hover { background: #000000; }
 .drop[hidden] { display: none; }
 .drop .msg { margin: 0; text-align: left; }
 .drop .msg > p:first-child { font-size: 0.86rem; color: #3d3d3d; margin-top: 0; }
-/* Entry layout (class set by app.js): a conversation that holds only its
+/* Entry layout (class set by app/conversation.js): a conversation that holds only its
    first question shows that question, in the start screen's serif, and the
    input box together in the middle of the column; the note under the
    request question is dropped because the input types the examples. */
@@ -475,7 +475,7 @@ dialog .row { display: flex; gap: 0.6rem; justify-content: flex-end; margin-top:
   .shell:not(.no-report) .report { inset: 0; border: 0; border-radius: 0; z-index: 45; }
 }
 
-/* Result cards of a search run (app.js resultsHtml): header with counters,
+/* Result cards of a search run (app/results.js resultsHtml): header with counters,
    filter funnel and sort; the searched blocks; the filter panel; the
    cards; the action bar (download, add-on, reports from the list). */
 .msg.results { width: 100%; max-width: 46rem; }
@@ -1164,7 +1164,7 @@ dialog.modal h3 { overflow-wrap: anywhere; }
 
 /* Paper row buttons: inline in the row, and on wide screens a small bar
    outside the rail while the row is pointed at (class acts-on, placed and
-   timed by app.js placeRowActs), so the title is never squeezed. */
+   timed by app/library.js placeRowActs), so the title is never squeezed. */
 .rail-list a.item.paper > .acts { display: inline-flex; align-items: center; flex: none; margin-left: auto; overflow: visible; cursor: default; }
 .rail-list a.item.paper .newchat.rchat, .rail-list a.item.paper .newchat.rreport { align-items: center; }
 .rail-list a.item.paper .newchat.rchat svg, .rail-list a.item.paper .newchat.rreport svg { width: 0.95rem; height: 0.95rem; }
@@ -1189,7 +1189,7 @@ dialog.modal h3 { overflow-wrap: anywhere; }
 .histmenu button.current .q { font-weight: 600; }
 .histmenu .none { padding: 0.4rem 0.6rem; font-size: 0.84rem; color: var(--muted); }
 /* A ticked row's bar while several are ticked: "n selected", no own marks,
-   and the comb (app.js syncSelBar) between the rail and the bar. */
+   and the comb (app/library.js syncSelBar) between the rail and the bar. */
 .rail-list a.item.paper.selmode.acts-on > .acts { border-radius: 7px; }
 .rail-list a.item.paper.selmode .newchat.has::after { display: none; }
 .rail-list a.item.paper.selmode .newchat.info { display: none; }

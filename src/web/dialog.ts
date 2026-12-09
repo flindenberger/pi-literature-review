@@ -1719,7 +1719,7 @@ function onBuildReport(state: DialogState, parts: ReportParts, ctx: DialogContex
 
 /** Up to this many chosen papers get their letters (and their PDF tabs on
  * the page) in the order of the choice, before any citation. Keep in step
- * with SEED_LETTERS_MAX in static/app.js. */
+ * with SEED_LETTERS_MAX in static/app/conversation.js. */
 export const SEED_LETTERS_MAX = 8;
 
 /** A, B ... Z, AA, AB ... */

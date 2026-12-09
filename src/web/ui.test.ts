@@ -418,6 +418,10 @@ const flows: Record<string, (page: Page, world: World) => Promise<void>> = {
 			const viewer = "[...document.querySelectorAll('#report iframe')].find((frame) => frame.getClientRects().length)?.contentDocument";
 			await page.until(`${viewer} && ${viewer}.querySelectorAll('.hl').length > 0`, "the cited passage marked in the example PDF", 60_000);
 			assert.ok(Number(await page.evaluate(`${viewer}.getElementById('of').innerText.replace(/\\D/g, "")`)) > 5, "the example paper's pages are loaded");
+			// The notes editor is a module of its own beside the page's modules.
+			await page.hover("#rail-library a.item.paper");
+			await page.click("[data-note]");
+			await page.until("!document.getElementById('notes').hidden && document.getElementById('notes-paper').isContentEditable", "the notes editor in the demo");
 			// What only the installed version can do offers the installation.
 			await page.click("#btn-settings");
 			await page.until("document.querySelector('dialog[open]') && /npx pi-literature-review web/.test(document.querySelector('dialog[open]').innerText)", "the install window");

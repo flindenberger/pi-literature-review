@@ -56,7 +56,8 @@ const files = [
 	...readdirSync(join(HERE, "demo", "runtime"), { recursive: true, withFileTypes: true })
 		.filter((entry) => entry.isFile())
 		.map((entry) => join(entry.parentPath, entry.name)),
-	...readdirSync(join(HERE, "static")).filter((name) => !name.startsWith("pdfjs") || name === "pdfjs-find.mjs").map((name) => join(HERE, "static", name)),
+	...readdirSync(join(HERE, "static"), { withFileTypes: true }).filter((entry) => entry.isFile() && (!entry.name.startsWith("pdfjs") || entry.name === "pdfjs-find.mjs")).map((entry) => join(HERE, "static", entry.name)),
+	...readdirSync(join(HERE, "static", "app")).map((name) => join(HERE, "static", "app", name)),
 ];
 assert.ok(files.length > 50, "the scan reaches the demo's modules");
 
