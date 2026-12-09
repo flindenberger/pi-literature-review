@@ -58,7 +58,7 @@ node -e "import('./index.ts').then(() => console.log('index loads'))"
 - Type check: strict TypeScript over `index.ts`, `src/` and `extensions/`, tests included; no output files.
 - Tests: standalone and offline; network clients run against captured fixtures and a stubbed `fetch`.
 - Last line: the extension entry loads with the peers present.
-- `static/pdfjs-find.mjs` is generated from `src/pdfjs-find.ts`, `static/notemd.mjs` from `src/notemd.ts`. `src/web.test.ts` fails when a copy is stale; regenerate both with `node src/web/static-gen.ts`.
+- `static/pdfjs-find.mjs` is generated from `src/pdfjs-find.ts`, `static/notemd.mjs` from `src/notemd.ts`, `static/cardfilter.mjs` from `src/web/cardfilter.ts`. `src/web.test.ts` fails when a copy is stale; regenerate them with `node src/web/static-gen.ts`.
 
 ### Browser tests
 
@@ -365,7 +365,8 @@ Adapter and engine of a stage share their basename.
 | `src/web/files.ts` | listings of runs, library, index state, reports, chat sessions; safe file names |
 | `src/web/intake.ts` | posted search form as `SearchOptions` + filters |
 | `src/web/open.ts` | open the browser or a folder without a shell |
-| `src/web/static-gen.ts` | writes `static/pdfjs-find.mjs` from `src/pdfjs-find.ts` and `static/notemd.mjs` from `src/notemd.ts` |
+| `src/web/static-gen.ts` | writes `static/pdfjs-find.mjs` from `src/pdfjs-find.ts`, `static/notemd.mjs` from `src/notemd.ts` and `static/cardfilter.mjs` from `src/web/cardfilter.ts` |
+| `src/web/cardfilter.ts` | the list filters of a results page as one rule for server and page (no imports besides types) |
 | `src/web/marimo.ts` | marimo processes per notebook (uvx, free port, token, readiness, idle stop, at most 3), bubblewrap arguments, uv / bwrap checks, system terminal |
 | `src/web/nbrelay.ts` | the notebook relay: marimo's OpenAI requests to the Coding Notebook LLM (system messages merged, thinking level and budget, loop stop, prepare/onReply hooks for trimming, the server's counts (usage, llama.cpp timings) for the context display, onEnd = how each request ended, text bridge for non-OpenAI Pi models without tools) |
 | `src/web/relaylog.ts` | the relay's log `system/logs/notebook-relay.log`: one line per request (time, notebook, model, status, ending, tokens, seconds, error), older half dropped past 512 KB |

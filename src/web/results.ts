@@ -10,6 +10,9 @@
 
 import type { ResultFilters } from "../pipeline.ts";
 import type { RenderPayload } from "../render.ts";
+import { cardFilterReason, KIND_TEXT } from "./cardfilter.ts";
+
+export { cardFilterReason };
 
 export type CardAccess = "free" | "abstract_only" | "restricted" | "unknown";
 
@@ -90,7 +93,6 @@ interface PayloadLike {
 	[key: string]: unknown;
 }
 
-const CONFERENCE = /\b(conference|symposium|proceedings|workshop|congress|igarss|isprs archives|river flow|meeting|colloquium)\b/i;
 
 function str(value: unknown): string {
 	return typeof value === "string" ? value : "";
@@ -173,55 +175,6 @@ export function cardRows(payload: PayloadLike, libraryKeys: Set<string>): CardRo
 	return rows;
 }
 
-/** Why a row falls out of the user's list filters, worded like the
- * pipeline's filter reasons ("filtered: ..."), so the report's flow
- * breakdown counts it under the matching category; null = kept. The
- * browser applies the same rules in its own script. */
-export function cardFilterReason(row: CardRow, filters: CardFilters): string | null {
-	if (filters.yearFrom !== undefined) {
-		const year = row.year && /^\d{4}$/.test(row.year) ? Number(row.year) : null;
-		if (year === null) return "filtered: publication year unknown, cannot prove it is in the requested range";
-		if (year < filters.yearFrom) return `filtered: published ${year}, before requested ${filters.yearFrom}`;
-	}
-	if (filters.access && filters.access.length) {
-		const level = row.access ?? "unknown";
-		if (!filters.access.includes(level)) return `filtered: access "${level}" not among the requested (${filters.access.join(", ")})`;
-	}
-	if (filters.minCites !== undefined && row.cites !== null && row.cites < filters.minCites) {
-		return `filtered: ${row.cites} citation(s) < requested minimum ${filters.minCites}`;
-	}
-	if (filters.codeOrData && !row.codeUrl && !row.dataLinks.length) return "filtered: no code repository or data link";
-	if (filters.journalOnly && (!row.venue || CONFERENCE.test(row.venue))) {
-		return row.venue ? `filtered: venue "${row.venue}" is not a journal` : "filtered: no venue in the metadata (e.g. preprint), journal articles requested";
-	}
-	const text = (filters.text ?? "").trim().toLowerCase();
-	if (text) {
-		const hit = row.venue.toLowerCase().includes(text) || row.authors.some((author) => author.toLowerCase().includes(text));
-		if (!hit) return `filtered: venue and authors do not contain "${filters.text!.trim()}"`;
-	}
-	if (filters.sources && filters.sources.length && !row.sources.some((source) => filters.sources!.includes(source))) {
-		return `filtered: not found by ${filters.sources.join(" or ")}`;
-	}
-	if (filters.links && filters.links.length) {
-		const has = (filters.links.includes("code") && Boolean(row.codeUrl)) || (filters.links.includes("data") && row.dataLinks.length > 0);
-		if (!has) return `filtered: no ${filters.links.map((link) => (link === "code" ? "code repository" : "data link")).join(" or ")}`;
-	}
-	if (filters.kinds && filters.kinds.length && !filters.kinds.includes(row.kind)) {
-		return `filtered: publication type ${KIND_TEXT[row.kind]} not among the requested (${filters.kinds.map((kind) => KIND_TEXT[kind]).join(", ")})`;
-	}
-	if (filters.venues && filters.venues.length && !filters.venues.includes(row.venue)) {
-		return row.venue ? `filtered: venue "${row.venue}" not among the picked journals` : "filtered: no venue in the metadata, journals picked";
-	}
-	if (filters.authors && filters.authors.length && !row.authors.some((author) => filters.authors!.includes(author))) {
-		return "filtered: none of the picked authors";
-	}
-	return null;
-}
-
-const KIND_TEXT: Record<PaperKind, string> = {
-	journal: "journal article", review: "review article", conference: "conference paper", abstract: "conference abstract",
-	preprint: "preprint", book: "book or chapter", other: "other", unknown: "unknown",
-};
 
 /** The filters as one readable line ("last 10 years" needs the current year). */
 export function describeCardFilters(filters: CardFilters, thisYear: number): string[] {

@@ -112,7 +112,7 @@ export async function examplePdf(example: { pdf: { name: string; url: string; sh
 /** Hex digest over the given texts: the build's version name. */
 /** Interface files beside static/app/ that its modules load by a
  * relative address: they go into the versioned folder with them. */
-const VERSIONED_STATIC = ["notes.js", "notemd.mjs"];
+const VERSIONED_STATIC = ["notes.js", "notemd.mjs", "cardfilter.mjs"];
 
 function contentHash(texts: string[]): string {
 	const hash = createHash("sha256");

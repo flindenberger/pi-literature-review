@@ -1,5 +1,6 @@
 /* The results page of a search: cards, filters, sort, ticks, and the
    window over the list (contact address, download, keywords). */
+import { cardFilterReason } from "../cardfilter.mjs";
 import { $, BASE, esc, get, markup, post, state, toast } from "./core.js";
 import { answer, blockLines, editBlocks, editorHtml, workingHtml } from "./conversation.js";
 import { authorsOnlyAnswers, optionIcon } from "./request.js";
@@ -77,20 +78,10 @@ export function mountResults() {
 	document.querySelectorAll(".msg.results[data-run]").forEach((node) => loadResults(node.dataset.run));
 }
 
-/** The same rules as src/web/results.ts (cardFilterReason), for the instant list. */
+/** Whether a card passes the list's filters: the server's own rule
+ * (static/cardfilter.mjs, generated from src/web/cardfilter.ts). */
 function keepRow(row, f) {
-	if (f.yearFrom !== null && f.yearFrom !== undefined) {
-		const year = row.year && /^\d{4}$/.test(row.year) ? Number(row.year) : null;
-		if (year === null || year < f.yearFrom) return false;
-	}
-	if (f.access.size && !f.access.has(row.access || "unknown")) return false;
-	if (f.minCites !== null && row.cites !== null && row.cites < f.minCites) return false;
-	if (f.sources.size && !row.sources.some((source) => f.sources.has(source))) return false;
-	if (f.links.size && !((f.links.has("code") && row.codeUrl) || (f.links.has("data") && row.dataLinks.length))) return false;
-	if (f.kinds.size && !f.kinds.has(row.kind || "unknown")) return false;
-	if (f.venues.size && !f.venues.has(row.venue)) return false;
-	if (f.authors.size && !row.authors.some((author) => f.authors.has(author))) return false;
-	return true;
+	return cardFilterReason(row, filterBody(f)) === null;
 }
 
 /** The filters as the server route reads them (results.ts parseCardFilters). */

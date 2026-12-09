@@ -284,6 +284,8 @@ try {
 		assert.equal(readFileSync(PDFJS_FIND_COPY, "utf8"), pdfjsFindModule(), "static/pdfjs-find.mjs is stale: run node src/web/static-gen.ts");
 		const { notemdModule, NOTEMD_COPY } = await import("./web/static-gen.ts");
 		assert.equal(readFileSync(NOTEMD_COPY, "utf8"), notemdModule(), "static/notemd.mjs is stale: run node src/web/static-gen.ts");
+		const { cardfilterModule, CARDFILTER_COPY } = await import("./web/static-gen.ts");
+		assert.equal(readFileSync(CARDFILTER_COPY, "utf8"), cardfilterModule(), "static/cardfilter.mjs is stale: run node src/web/static-gen.ts");
 	}
 	// Bearer header works too (curl, tests).
 	const state = await (await fetch(`${base}/api/state`, { headers: { authorization: "Bearer t0ken" } })).json();
