@@ -60,6 +60,28 @@ node -e "import('./index.ts').then(() => console.log('index loads'))"
 - Last line: the extension entry loads with the peers present.
 - `static/pdfjs-find.mjs` is generated from `src/pdfjs-find.ts`, `static/notemd.mjs` from `src/notemd.ts`. `src/web.test.ts` fails when a copy is stale; regenerate both with `node src/web/static-gen.ts`.
 
+### Browser tests
+
+| File | Checks |
+|---|---|
+| `src/web/ui-names.test.ts` | every name the browser scripts use exists (a call to a function defined nowhere, an import the other file does not export). The TypeScript checker reads `src/web/static/` and the demo runtime; only its "unknown name" and "missing export" findings count. No browser needed. |
+| `src/web/ui.test.ts` | the page in Chromium without a window, driven with real mouse clicks and key presses over the DevTools protocol (Node's own `WebSocket`, no dependency) |
+| `src/web/uitest/browser.ts` | start Chromium, click, type, read values, collect the page's errors |
+| `src/web/uitest/world.ts` | private configuration folder and store in a temporary folder, two test papers, the server with stand-ins for network and model |
+| `src/web/uitest/pdf.ts` | builds the test papers' PDFs by code |
+
+```
+node src/web/ui.test.ts              # all flows
+node src/web/ui.test.ts chat notes   # only the named flows
+```
+
+- Flows: `start`, `search`, `chat`, `notes`, `history`, `stages`, `notebook`, `tour`, `demo`.
+- The real engine extracts, indexes and retrieves the test papers; only the embedding and the written text are fixed code. A request to another machine fails the run.
+- A flow also fails on an uncaught error, a `console.error` or an HTTP 5xx of the page. A failure saves a picture of the page in the temporary folder and prints its path.
+- Browser: `PLR_CHROMIUM`, else the first `google-chrome`, `chromium` or `chromium-browser` on the `PATH`. Without one the file reports "skipped" and passes. On CI it runs only with `PLR_UI_TESTS=1`.
+- `demo` builds the live demo and plays the recorded question. It needs the example PDF in `.demo-pdf-cache/` (or `PLR_DEMO_PDF_CACHE`); `node src/web/demo-build.ts _site --pdf-cache .demo-pdf-cache` puts it there. Without it the flow is skipped.
+- Not covered: a real marimo, real models, Firefox, the phone layout.
+
 ## Release acceptance gate
 
 ```
@@ -125,7 +147,7 @@ Build output:
 | `examples/` | the example JSON and its PDF |
 
 - `<hash>` is a content hash of the code. Interface files carry `?v=<hash>`, so a new build never mixes with a cached old one.
-- `package.json` `files` excludes `src/web/demo/`, `src/web/demo-build.ts`, `src/**/*.test.ts` and `src/fixtures/`.
+- `package.json` `files` excludes `src/web/demo/`, `src/web/demo-build.ts`, `src/web/uitest/`, `src/**/*.test.ts` and `src/fixtures/`.
 
 ## Dependencies
 

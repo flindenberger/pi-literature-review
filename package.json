@@ -39,6 +39,7 @@
     "!src/**/*.test.ts",
     "!src/fixtures/",
     "!src/web/demo/",
+    "!src/web/uitest/",
     "!src/web/demo-build.ts",
     "docs/*.md",
     "CITATION.cff",

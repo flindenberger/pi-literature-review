@@ -13,3 +13,6 @@ lit-selection/
 lit-synthesis/
 # Claude Code session state
 .claude/
+# Demo build: its output and the example PDF kept between builds
+_site/
+.demo-pdf-cache/
