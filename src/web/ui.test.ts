@@ -17,11 +17,14 @@ import { dirname, extname, join, normalize } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { findChromium, launchBrowser, type Page } from "./uitest/browser.ts";
+import { findFirefox, launchFirefox } from "./uitest/firefox.ts";
 import { createWorld, type World } from "./uitest/world.ts";
 
-const binary = findChromium();
+/** PLR_BROWSER=firefox runs the same flows in Firefox. */
+const FIREFOX = process.env.PLR_BROWSER === "firefox";
+const binary = FIREFOX ? findFirefox() : findChromium();
 if (!binary || (process.env.CI && process.env.PLR_UI_TESTS !== "1")) {
-	console.log(`ui.test.ts: skipped (${binary ? "on CI only with PLR_UI_TESTS=1" : "no Chrome or Chromium found; set PLR_CHROMIUM"})`);
+	console.log(`ui.test.ts: skipped (${binary ? "on CI only with PLR_UI_TESTS=1" : FIREFOX ? "no Firefox found; set PLR_FIREFOX" : "no Chrome or Chromium found; set PLR_CHROMIUM"})`);
 	process.exit(0);
 }
 
@@ -436,12 +439,15 @@ const wanted = process.argv.slice(2);
 for (const name of wanted) assert.ok(flows[name], `no flow "${name}" (there are: ${Object.keys(flows).join(", ")})`);
 
 const world = await createWorld();
-const browser = await launchBrowser(binary);
+const browser = FIREFOX ? await launchFirefox(binary) : await launchBrowser(binary);
 let failed = 0;
+/** The browser as it names itself, for the last line. */
+let browserName = "";
 try {
 	for (const [name, flow] of Object.entries(flows)) {
 		if (wanted.length && !wanted.includes(name)) continue;
 		const page = await browser.page();
+		browserName ||= (/(Firefox|Chrome)\/[\d.]+/.exec(await page.evaluate<string>("navigator.userAgent")) ?? ["a browser"])[0];
 		const started = Date.now();
 		try {
 			await flow(page, world);
@@ -469,4 +475,4 @@ try {
 	await world.close();
 }
 if (failed) process.exit(1);
-console.log("ui.test.ts: all flows passed");
+console.log(`ui.test.ts: all flows passed in ${browserName}`);

@@ -28,5 +28,11 @@ jobs:
             node "$f" > /dev/null || { echo "FAIL $f"; status=1; }
           done
           exit $status
+      # The page in the runner's Chrome, driven with real clicks (the loop
+      # above skips this file on CI; here it runs and shows its flows).
+      - name: Browser tests
+        env:
+          PLR_UI_TESTS: "1"
+        run: node src/web/ui.test.ts
       - name: Extension entry loads
         run: node -e "import('./index.ts').then(() => console.log('index loads'))"

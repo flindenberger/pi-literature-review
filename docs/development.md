@@ -67,6 +67,7 @@ node -e "import('./index.ts').then(() => console.log('index loads'))"
 | `src/web/ui-names.test.ts` | every name the browser scripts use exists (a call to a function defined nowhere, an import the other file does not export). The TypeScript checker reads `src/web/static/` and the demo runtime; only its "unknown name" and "missing export" findings count. No browser needed. |
 | `src/web/ui.test.ts` | the page in Chromium without a window, driven with real mouse clicks and key presses over the DevTools protocol (Node's own `WebSocket`, no dependency) |
 | `src/web/uitest/browser.ts` | start Chromium, click, type, read values, collect the page's errors |
+| `src/web/uitest/firefox.ts` | the same for Firefox |
 | `src/web/uitest/world.ts` | private configuration folder and store in a temporary folder, two test papers, the server with stand-ins for network and model |
 | `src/web/uitest/pdf.ts` | builds the test papers' PDFs by code |
 
@@ -79,8 +80,9 @@ node src/web/ui.test.ts chat notes   # only the named flows
 - The real engine extracts, indexes and retrieves the test papers; only the embedding and the written text are fixed code. A request to another machine fails the run.
 - A flow also fails on an uncaught error, a `console.error` or an HTTP 5xx of the page. A failure saves a picture of the page in the temporary folder and prints its path.
 - Browser: `PLR_CHROMIUM`, else the first `google-chrome`, `chromium` or `chromium-browser` on the `PATH`. Without one the file reports "skipped" and passes. On CI it runs only with `PLR_UI_TESTS=1`.
+- `PLR_BROWSER=firefox node src/web/ui.test.ts` runs the same flows in Firefox (`src/web/uitest/firefox.ts`, WebDriver BiDi; `PLR_FIREFOX` names the binary). Its profile is made in the home folder, because a Firefox installed as a snap cannot read the temporary folder.
 - `demo` builds the live demo and plays the recorded question. It needs the example PDF in `.demo-pdf-cache/` (or `PLR_DEMO_PDF_CACHE`); `node src/web/demo-build.ts _site --pdf-cache .demo-pdf-cache` puts it there. Without it the flow is skipped.
-- Not covered: a real marimo, real models, Firefox, the phone layout.
+- Not covered: a real marimo, real models, the phone layout.
 
 ## Release acceptance gate
 
@@ -103,7 +105,7 @@ Pass criteria:
 | Trigger | every push and pull request |
 | Permissions | `contents: read` |
 | Node | 24 |
-| Steps | `npm ci`, type check, all tests in `src/`, `src/sources/`, `src/web/`, extension entry load |
+| Steps | `npm ci`, type check, all tests in `src/`, `src/sources/`, `src/web/`, browser tests in the runner's Chrome (`PLR_UI_TESTS=1`; the `demo` flow is skipped there, it needs the example PDF), extension entry load |
 
 ### `pages.yml` (live demo)
 
@@ -164,7 +166,7 @@ A user install pulls nine small packages and runs no install scripts:
 
 ## Browser server routes
 
-All in `src/web/server.ts`.
+Defined in `src/web/routes/*.ts`, one table `"METHOD /api/path"` -> answer per file; `src/web/server.ts` checks the key and hands the request over.
 
 Access:
 
@@ -350,7 +352,8 @@ Adapter and engine of a stage share their basename.
 | File | Holds |
 |---|---|
 | `extensions/web.ts` | `/pi-literature-review` command (`stop`, `--port`, `--no-open`), browser launch, close on `session_shutdown` |
-| `src/web/server.ts` | node:http server: access checks, static page, `/files` and `/pdf`, all API routes, SSE, dialog effects |
+| `src/web/server.ts` | node:http server: start, access checks (key, host name), error answers, hand-over of each request to the routes |
+| `src/web/parts/`, `src/web/routes/` | the server's parts with state and its routes (table below) |
 | `src/web/dialog.ts` | chat dialog as a pure state machine: fixed question order and wording, chips, free-text parsers, `reduce(state, event, ctx)` returning state and effects |
 | `src/web/help.ts` | question channel: fixed help text per step, navigation intents and chips, small-talk check |
 | `src/web/beyond.ts` | answers from beyond the chat's papers: prompts and code gates for the model's memory (identifiers removed, publication mentions listed) and the web (search request, links only from the engine's results) |
@@ -374,6 +377,39 @@ Adapter and engine of a stage share their basename.
 | `src/web/marimo-probe.ts` | upgrade probe for a marimo version (`node src/web/marimo-probe.ts [version]`; needs uv and the network) |
 | `src/web/static/` | `index.html`, `app/` (the page's modules, table below), `style.css`; `pdfview.html` + `pdfview.js` (PDF viewer with passage highlight); `prisma.html` (diagram viewer); `pdfjs-find.mjs` (generated) |
 | `src/provider.ts` | model provider interface and the endpoint provider for standalone use |
+
+</details>
+
+<details>
+<summary>The server's parts and routes (<code>src/web/parts/</code>, <code>src/web/routes/</code>)</summary>
+
+`startWebServer` makes the parts in this order; each gets the earlier ones it needs and keeps its state to itself.
+
+| Part | State | Content |
+|---|---|---|
+| `parts/core.ts` | port | options, store place, engine calls (`WebDeps`, `realWebDeps`), job runner, open pages (SSE), file addresses, the marimo manager, HTTP helpers (`json`, `readBody`, `HttpError`), `Routes` |
+| `parts/library.ts` | remembered paper list, embedding check, background indexer | library list, moved folders, PDF intake, index state, a paper's facts |
+| `parts/workfolders.ts` | remembered folder per chat | folder of a paper or collection for chats, reports, notes, notebooks; History entries of notes and notebooks |
+| `parts/jobstarts.ts` | chat session id | keyword proposals by the model; start of search, download, paper chat, reports |
+| `parts/conversation.ts` | dialog, its id and times, parked conversations | dialog view, saving, History, effects of a dialog step, job outcomes |
+| `parts/status.ts` | none | page state: models and whether they answer, notebook model |
+| `parts/notebooks.ts` | outlines, context states and windows | subject of a notebook, outline, chosen sections, context window |
+
+| Routes file | Routes |
+|---|---|
+| `routes/library.ts` | `/api/library*`, `/api/folders*`, `/api/indexes*`, `/api/index`, `/api/paper*`, `/api/reveal` |
+| `routes/dialog.ts` | `/api/state`, `/api/address`, `/api/events`, `/api/jobs*`, `/api/dialog*`, `/api/history*`, `/api/blocks/clear` |
+| `routes/chat.ts` | `/api/chat*`, `/api/report` |
+| `routes/notes.ts` | `/api/notes*` |
+| `routes/notebook.ts` | `/api/notebook*`, the relay `/nb-llm/` |
+| `routes/collections.ts` | `/api/collections*`, `/api/work/*` |
+| `routes/search.ts` | `/api/search/*`, `/api/runs*`, `/api/author`, `/api/bibtex`, `/api/selection/*` |
+| `routes/settings.ts` | `/api/settings*`, `/api/models` |
+| `routes/files.ts` | everything outside `/api/`: the page's files, `/files/`, `/pdf/`, `/notes/` |
+
+- A part hands out functions and, for a value another file changes, a getter and setter (`talk.dialog`, `starts.chatSession`, `lib.embedState`, `core.port`). Such a value is never copied into a local name.
+- `POST /api/stop` and the job cancel by id stay in `server.ts`.
+- `src/web.test.ts` checks the routes from outside.
 
 </details>
 
