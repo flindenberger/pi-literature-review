@@ -99,8 +99,15 @@ export interface ModelLog {
 }
 
 /** The stand-in model's text: a keyword-block proposal for the search, a
- * cited sentence for questions over passages. */
+ * cited sentence for questions over passages, a verdict for the notes'
+ * content check (a statement about a balloon is "not found", any other
+ * is backed by the first words of the first excerpt). */
 function written(system: string, user: string): string {
+	if (/VERDICT:/.test(system)) {
+		if (/Statement from the notes:.*balloon/.test(user)) return "VERDICT: NOT_FOUND\nEXCERPT: 0\nQUOTE:";
+		const first = /\[1\] \(page \d+\) (.*)/.exec(user)?.[1] ?? "";
+		return `VERDICT: SUPPORTED\nEXCERPT: 1\nQUOTE: ${first.split(" ").slice(0, 6).join(" ")}`;
+	}
 	if (/\[1\]/.test(user)) return "The method is described in the paper [1]. A second point follows from it [1].";
 	return "(river OR stream) AND (stage OR waterline)";
 }

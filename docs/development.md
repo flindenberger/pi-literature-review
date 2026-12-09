@@ -76,7 +76,7 @@ node src/web/ui.test.ts              # all flows
 node src/web/ui.test.ts chat notes   # only the named flows
 ```
 
-- Flows: `start`, `search`, `chat`, `notes`, `history`, `stages`, `notebook`, `tour`, `demo`.
+- Flows: `start`, `search`, `chat`, `notes`, `check` (notes content check), `history`, `stages`, `notebook`, `tour`, `demo`.
 - The real engine extracts, indexes and retrieves the test papers; only the embedding and the written text are fixed code. A request to another machine fails the run.
 - A flow also fails on an uncaught error, a `console.error` or an HTTP 5xx of the page. A failure saves a picture of the page in the temporary folder and prints its path.
 - Browser: `PLR_CHROMIUM`, else the first `google-chrome`, `chromium` or `chromium-browser` on the `PATH`. Without one the file reports "skipped" and passes. On CI it runs only with `PLR_UI_TESTS=1`.

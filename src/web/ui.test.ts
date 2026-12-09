@@ -252,6 +252,35 @@ const flows: Record<string, (page: Page, world: World) => Promise<void>> = {
 		await page.until(`document.querySelector('[data-note="${CAMERAS}"]').classList.contains('has')`, "the green dot on the notes button");
 	},
 
+	/** Notes content check: the selected lines get a verdict each in the
+	 * bar under the note, with the passage's page; the note stays as typed. */
+	async check(page, world) {
+		await openLibrary(page, world);
+		await page.hover(paperRow(SHORELINE));
+		await page.click(`[data-note="${SHORELINE}"]`);
+		await page.until("!document.getElementById('notes').hidden && document.getElementById('notes-paper').isContentEditable", "the notes editor");
+		await page.click("#notes-paper");
+		await page.key("a", { ctrl: true });
+		await page.key("Backspace");
+		await page.type("The threshold came from the histogram of every scene.");
+		await page.key("Enter");
+		await page.type("A balloon carried the camera over the beach.");
+		const typed = await page.evaluate<string>("document.getElementById('notes-paper').innerHTML");
+		await page.key("a", { ctrl: true });
+		await page.click('.notes-ai [data-ai="content"]');
+		await page.until("document.querySelectorAll('.notes-check .check-verdict').length === 2 && !document.querySelector('.notes-check [data-check=stop]')", "a verdict for both lines", 30_000);
+		assert.deepEqual(await page.evaluate("[...document.querySelectorAll('.notes-check .check-verdict')].map((node) => node.textContent)"), ["Supported", "Not found in the paper"]);
+		assert.match(await text(page, ".notes-check .check-sum"), /1 supported · 1 not found/);
+		assert.match(await text(page, ".notes-check li[data-row='0'] .check-page"), /p\. \d+/, "the supported line names its page");
+		assert.ok(world.model.calls.some((call) => /VERDICT:/.test(call.system) && /Statement from the notes: The threshold came/.test(call.user)), "the model got the line with the paper's excerpts");
+		assert.equal(await page.evaluate("document.getElementById('notes-paper').innerHTML"), typed, "the note is not changed");
+		// The page chip shows the passage in the PDF beside the note.
+		await page.click(".notes-check li[data-row='0'] .check-page");
+		await page.until("[...document.querySelectorAll('iframe')].some((frame) => frame.offsetParent && /page=\\d+/.test(frame.contentWindow.location.href) && /search=/.test(frame.contentWindow.location.href))", "the passage in the PDF beside the note");
+		await page.click(".notes-check [data-check=close]");
+		await page.until("!document.querySelector('.notes-check') || document.querySelector('.notes-check').hidden", "the bar closed");
+	},
+
 	/** History of stage 2: Chats | Notes | Notebooks, open an entry, delete it.
 	 * Makes its own chat and note first, so it also runs alone. */
 	async history(page, world) {
