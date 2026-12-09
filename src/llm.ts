@@ -122,11 +122,11 @@ export interface LlmBackend {
 	generate(system: string, user: string, opts?: GenerateOptions, signal?: AbortSignal): Promise<string>;
 }
 
-export const EMBED_TIMEOUT_MS = 60_000;
+const EMBED_TIMEOUT_MS = 60_000;
 /** A long prompt on a local 8B model can take minutes; be generous. */
-export const GENERATE_TIMEOUT_MS = 600_000;
+const GENERATE_TIMEOUT_MS = 600_000;
 
-export interface JsonRequest {
+interface JsonRequest {
 	url: string;
 	body: Record<string, unknown>;
 }
@@ -240,7 +240,7 @@ export function parseOpenaiChatResponse(json: unknown): string {
 
 /* ---------------- backend ---------------- */
 
-export type FetchJson = (
+type FetchJson = (
 	url: string,
 	body: Record<string, unknown>,
 	signal: AbortSignal,

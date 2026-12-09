@@ -27,7 +27,7 @@ const DONE_MARK = ".moved";
 const OLD_LAYOUT_DIR = "old-layout";
 const LOG_FILE = "migration.log";
 
-export interface MigrationResult {
+interface MigrationResult {
 	notes: number;
 	notebooks: number;
 	collections: number;

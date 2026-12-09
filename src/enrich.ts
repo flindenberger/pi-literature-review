@@ -34,7 +34,7 @@ import {
 	reconstructAbstract,
 } from "./sources/openalex.ts";
 import { fetchAbstractByDoi } from "./sources/semanticscholar.ts";
-import { contactMailto, type DataLink, userAgent, warn as defaultWarn } from "./types.ts";
+import { contactMailto, type DataLink, warn as defaultWarn } from "./types.ts";
 
 const BASE_URL = "https://api.openalex.org/works";
 const SOURCES_URL = "https://api.openalex.org/sources";
@@ -73,7 +73,7 @@ function bareOpenAlexId(value: unknown): string {
 
 /* ---------------- 1. Field enrichment (OpenAlex + Semantic Scholar) ---------------- */
 
-export interface EnrichableRecord {
+interface EnrichableRecord {
 	title: string;
 	doi: string;
 	arxiv_id: string;
@@ -86,7 +86,7 @@ export interface EnrichableRecord {
 	venue_id?: string;
 }
 
-export type Enriched<T> = T & { enriched?: Record<string, string> };
+type Enriched<T> = T & { enriched?: Record<string, string> };
 
 function needsEnrichment(record: EnrichableRecord): boolean {
 	return record.cites === null || !record.venue || !record.abstract;
@@ -141,7 +141,7 @@ export function applyEnrichment<T extends EnrichableRecord>(
 	return { record: result, filled };
 }
 
-export interface EnrichmentResult<T> {
+interface EnrichmentResult<T> {
 	records: Array<Enriched<T>>;
 	/** DOI -> error message for records whose Semantic Scholar abstract
 	 * lookup FAILED (rate limit, network); empty when every lookup answered.

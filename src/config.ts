@@ -41,7 +41,7 @@ export function isPlausibleMailto(value: string): boolean {
 	return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.trim());
 }
 
-export interface StoredConfig {
+interface StoredConfig {
 	mailto?: string;
 	/** Optional GitHub token for the code-link lookup: raises the search
 	 * rate limit from 10 to 30 requests/min. Never required. */

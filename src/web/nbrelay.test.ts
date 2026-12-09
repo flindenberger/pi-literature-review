@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { createServer, type IncomingMessage } from "node:http";
 import type { AddressInfo } from "node:net";
 import { hiddenPaths, marimoArgs, sandboxArgs, terminalCommand } from "./marimo.ts";
-import { appendSystem, contentText, LOOP_LINE_REPEATS, LoopWatch, mergeSystemMessages, THINKING_BUDGET, thinkingLevel, modelsList, NO_THINKING_SUFFIX, relayChat, type RelayEnd, type RelayReply, relayModelNames, shapeRequest, THINKING_SUFFIX, thinkingOf, transcript, type NotebookTarget } from "./nbrelay.ts";
+import { appendSystem, contentText, LOOP_LINE_REPEATS, LoopWatch, mergeSystemMessages, THINKING_BUDGET, thinkingLevel, modelsList, relayChat, type RelayEnd, type RelayReply, relayModelNames, shapeRequest, thinkingOf, transcript, type NotebookTarget } from "./nbrelay.ts";
 
 // Model names: the thinking switch only for local servers.
 assert.deepEqual(relayModelNames(), ["LLM"]);

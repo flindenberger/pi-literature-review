@@ -13,14 +13,14 @@
 /** Where a chat question is answered from. */
 export type AskSource = "paper" | "library" | "memory" | "web";
 
-export const ASK_SOURCES: readonly AskSource[] = ["paper", "library", "memory", "web"];
+const ASK_SOURCES: readonly AskSource[] = ["paper", "library", "memory", "web"];
 
 export function isAskSource(value: unknown): value is AskSource {
 	return typeof value === "string" && (ASK_SOURCES as readonly string[]).includes(value);
 }
 
 /** One web page an answer rests on: the search hit, numbered as cited. */
-export interface WebLink {
+interface WebLink {
 	n: number;
 	url: string;
 	title: string;
@@ -125,7 +125,7 @@ export function gateMemoryAnswer(raw: string): { prose: string; mentions: string
 
 /* ---------------- web ---------------- */
 
-export interface WebHitText {
+interface WebHitText {
 	url: string;
 	title: string;
 	text: string;
@@ -168,7 +168,7 @@ export function fallbackWebQuery(question: string, papers: string[]): string {
 }
 
 /** Characters of one hit's text that go into the prompt. */
-export const WEB_HIT_CHARS = 1200;
+const WEB_HIT_CHARS = 1200;
 
 export const WEB_ANSWER_SYSTEM = [
 	"You answer a researcher's question ONLY from the numbered web search results below.",

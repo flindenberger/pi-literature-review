@@ -23,14 +23,14 @@ import { basename, dirname, join, resolve } from "node:path";
 import { storePlaces } from "./store.ts";
 
 /** Deepest folder level read below a PDF folder. */
-export const MAX_DEPTH = 8;
+const MAX_DEPTH = 8;
 /** Most directory entries looked at per PDF folder (a guard against a home
  * folder given by mistake). */
 export const MAX_ENTRIES = 50_000;
 /** Folders never descended into (program data, not papers). */
 const SKIP_DIRS = new Set(["node_modules", "__pycache__", "$RECYCLE.BIN", "System Volume Information"]);
 
-export interface PdfWalk {
+interface PdfWalk {
 	/** Absolute paths of the PDFs, sorted. */
 	files: string[];
 	/** True when a cap stopped the walk early. */

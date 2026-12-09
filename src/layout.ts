@@ -46,7 +46,7 @@ export function copyTree(from: string, to: string, skip: (name: string) => boole
 }
 
 /** Number of files and their bytes below a folder (0, 0 when missing). */
-export function treeSize(folder: string): { files: number; bytes: number } {
+function treeSize(folder: string): { files: number; bytes: number } {
 	const out = { files: 0, bytes: 0 };
 	if (!existsSync(folder)) return out;
 	for (const entry of readdirSync(folder, { withFileTypes: true })) {

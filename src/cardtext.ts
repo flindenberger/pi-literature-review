@@ -10,12 +10,12 @@
  * by the search and synthesis cards.
  */
 
-export interface CardSegment {
+interface CardSegment {
 	text: string;
 	bold: boolean;
 }
 
-export interface CardLine {
+interface CardLine {
 	/** Prefix printed unstyled before the segments ("- " on bullet lines). */
 	prefix: string;
 	segments: CardSegment[];

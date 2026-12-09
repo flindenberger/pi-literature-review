@@ -30,7 +30,7 @@ import { asciiPart, firstAuthorLastName } from "./types.ts";
 export const PAPERS_DIR = "papers";
 export const COLLECTIONS_DIR = "collections";
 export const SEARCHES_DIR = "searches";
-export const INBOX_DIR = "inbox";
+const INBOX_DIR = "inbox";
 export const SYSTEM_DIR = "system";
 
 /** Parts of a paper folder or a collection folder. */
@@ -39,11 +39,11 @@ export const NOTEBOOKS_PART = "notebooks";
 export const CHATS_PART = "chats";
 export const REPORTS_PART = "reports";
 export const PAPER_FACTS_FILE = "paper.json";
-export const PAPER_TEXT_FILE = "paper.txt";
+const PAPER_TEXT_FILE = "paper.txt";
 export const COLLECTION_FACTS_FILE = "collection.json";
 
 /** Every place below the store. */
-export interface StorePlaces {
+interface StorePlaces {
 	papers: string;
 	collections: string;
 	searches: string;
@@ -83,7 +83,7 @@ export function storePlaces(store: string): StorePlaces {
 }
 
 /** The places of the layout before this one (still read, moved once). */
-export interface LegacyPlaces {
+interface LegacyPlaces {
 	notes: string;
 	notebooks: string;
 	history: string;
@@ -113,7 +113,7 @@ export function legacyPlaces(store: string): LegacyPlaces {
 }
 
 /** The parts of one paper folder or collection folder. */
-export interface WorkFolder {
+interface WorkFolder {
 	folder: string;
 	notes: string;
 	notebooks: string;
@@ -134,7 +134,7 @@ export function workFolder(folder: string): WorkFolder {
 /* ---------------- names ---------------- */
 
 /** Longest folder name this module makes. */
-export const FOLDER_NAME_MAX = 60;
+const FOLDER_NAME_MAX = 60;
 /** Title words in a paper's folder name. */
 const TITLE_WORDS = 5;
 
@@ -151,7 +151,7 @@ export function isSafeFolderName(name: string): boolean {
 	return /^[A-Za-z0-9][A-Za-z0-9_-]{0,119}$/.test(name);
 }
 
-export interface NamedPaper {
+interface NamedPaper {
 	/** PDF base name; the name of a paper without year, author or title. */
 	base: string;
 	title?: string;
@@ -239,11 +239,11 @@ export function freeFolderName(name: string, taken: Iterable<string>): string {
 
 /* ---------------- facts and text of a paper ---------------- */
 
-export const PAPER_FACTS_SCHEMA = 1;
+const PAPER_FACTS_SCHEMA = 1;
 
 /** paper.json: what the folder is about. Every field comes from the
  * verified record of the paper; nothing here is written by a model. */
-export interface PaperFacts {
+interface PaperFacts {
 	schema: number;
 	/** paperIdentity of the paper. */
 	key: string;
@@ -346,7 +346,7 @@ export interface StorePaper extends NamedPaper {
 }
 
 /** paperIdentity of a StorePaper (a DOI names the paper, else the file). */
-export function storePaperKey(paper: StorePaper): string {
+function storePaperKey(paper: StorePaper): string {
 	return paperIdentity({ key: paper.doi ? `doi:${paper.doi}` : paper.arxiv_id ? `arxiv:${paper.arxiv_id}` : null, base: paper.base });
 }
 

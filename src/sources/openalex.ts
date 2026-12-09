@@ -246,7 +246,7 @@ export function buildBlockSearch(blocks: string[][] | undefined): string {
  * are not papers. Errata and retraction notices stay: they concern
  * papers. Only types OpenAlex still lists may appear: an unknown type
  * ("grant", removed by OpenAlex) fails every request with HTTP 400. */
-export const OPENALEX_EXCLUDED_TYPES = ["peer-review", "supplementary-materials", "paratext", "dataset"];
+const OPENALEX_EXCLUDED_TYPES = ["peer-review", "supplementary-materials", "paratext", "dataset"];
 
 export function buildWorksParams(query: string, rows: number, scope?: SourceScope): URLSearchParams {
 	const params = new URLSearchParams();

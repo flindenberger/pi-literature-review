@@ -14,13 +14,13 @@ import { cardFilterReason, KIND_TEXT } from "./cardfilter.ts";
 
 export { cardFilterReason };
 
-export type CardAccess = "free" | "abstract_only" | "restricted" | "unknown";
+type CardAccess = "free" | "abstract_only" | "restricted" | "unknown";
 
 /** Kind of publication, read from the OpenAlex work type and the type of
  * its primary source (both copied into `access` by the access stage). */
 export type PaperKind = "journal" | "review" | "conference" | "abstract" | "preprint" | "book" | "other" | "unknown";
 
-export const PAPER_KINDS: PaperKind[] = ["journal", "review", "conference", "abstract", "preprint", "book", "other", "unknown"];
+const PAPER_KINDS: PaperKind[] = ["journal", "review", "conference", "abstract", "preprint", "book", "other", "unknown"];
 
 /** One record as the browser card shows it. `id` is the download
  * identifier exactly as the pick step and the report use it (DOI, or

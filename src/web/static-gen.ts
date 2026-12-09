@@ -15,13 +15,13 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
-export const PDFJS_FIND_SOURCE = join(HERE, "..", "pdfjs-find.ts");
+const PDFJS_FIND_SOURCE = join(HERE, "..", "pdfjs-find.ts");
 export const PDFJS_FIND_COPY = join(HERE, "static", "pdfjs-find.mjs");
 
-export const NOTEMD_SOURCE = join(HERE, "..", "notemd.ts");
+const NOTEMD_SOURCE = join(HERE, "..", "notemd.ts");
 export const NOTEMD_COPY = join(HERE, "static", "notemd.mjs");
 
-export const CARDFILTER_SOURCE = join(HERE, "cardfilter.ts");
+const CARDFILTER_SOURCE = join(HERE, "cardfilter.ts");
 export const CARDFILTER_COPY = join(HERE, "static", "cardfilter.mjs");
 
 /** The browser copy as it should read. */

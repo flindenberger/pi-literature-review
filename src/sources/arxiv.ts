@@ -119,7 +119,7 @@ export function buildSearchQuery(query: string, authors?: string[], blocks?: str
 
 /** Parse an arXiv Atom feed into records; shared by the relevance search
  * and the exact id_list lookup (PDF adoption). Exported for offline tests. */
-export function parseArxivFeed(xml: string): SourceRecord[] {
+function parseArxivFeed(xml: string): SourceRecord[] {
 	const parser = new XMLParser({ ignoreAttributes: false, attributeNamePrefix: "@_" });
 	const feed = parser.parse(xml)?.feed ?? {};
 

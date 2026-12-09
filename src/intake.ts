@@ -277,7 +277,7 @@ export function alignVariantExpression(line: string, baseBlocks: string[][]): st
  * query's terms plus at most one synonym per concept block, "plus2" = plus
  * at most two, "arxiv" = the computer-science phrasing arXiv can answer. */
 export type VariantRole = "plus1" | "plus2" | "arxiv";
-export const VARIANT_ROLES: readonly VariantRole[] = ["plus1", "plus2", "arxiv"];
+const VARIANT_ROLES: readonly VariantRole[] = ["plus1", "plus2", "arxiv"];
 
 /** Synonyms a block of the plus1/plus2 rows may add to the base block's
  * own terms, and the fixed per-block term cap of the arXiv row (its terms

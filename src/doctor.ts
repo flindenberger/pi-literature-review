@@ -45,7 +45,7 @@ export function modelListed(tagsJson: unknown, model: string): boolean {
 	});
 }
 
-export interface PullEvent {
+interface PullEvent {
 	status: string;
 	completed?: number;
 	total?: number;

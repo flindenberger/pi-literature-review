@@ -53,7 +53,7 @@ export async function fetchRepoMeta(owner: string, repo: string, signal?: AbortS
 	return parseRepoMeta(await response.json());
 }
 
-export interface AwesomeList {
+interface AwesomeList {
 	/** "<owner>/<repo>" -- the slug the entries endpoint needs. */
 	slug: string;
 	url: string;

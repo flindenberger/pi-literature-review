@@ -14,7 +14,7 @@ export type ProofreadMode = "spelling" | "wording";
 export const PROOFREAD_MAX_CHARS = 3000;
 export const PROOFREAD_TIMEOUT_MS = 60_000;
 
-export const PROOFREAD_SYSTEM = [
+const PROOFREAD_SYSTEM = [
 	"You correct spelling, grammar and punctuation in the user's text.",
 	"Keep its language, wording, meaning, style and line breaks. Do not translate, rephrase, shorten, extend, summarise or comment.",
 	"Leave names, numbers, units, abbreviations, DOIs and citations exactly as they are.",
@@ -22,7 +22,7 @@ export const PROOFREAD_SYSTEM = [
 	"Reply with the corrected text only: no introduction, no quotation marks, no explanation.",
 ].join(" ");
 
-export const WORDING_SYSTEM = [
+const WORDING_SYSTEM = [
 	"You improve the wording of the user's text for clear, concise academic writing: grammar, flow, word choice, sentence structure.",
 	"Keep its language (never translate), meaning, facts and line breaks. Do not add claims, examples or content, and do not drop any.",
 	"Keep every number, unit, name, abbreviation, DOI and citation exactly as written.",
@@ -90,7 +90,7 @@ export function cleanReply(raw: string, original: string): string {
 	return lead + text.trim() + tail;
 }
 
-export type DiffOp = { op: "=" | "-" | "+"; text: string };
+type DiffOp = { op: "=" | "-" | "+"; text: string };
 
 /** Words, single punctuation marks and runs of white space. */
 export function tokens(text: string): string[] {
@@ -130,7 +130,7 @@ export function diffTokens(before: string, after: string): DiffOp[] {
 
 const words = (text: string) => tokens(text).filter((token) => /[\p{L}\p{N}]/u.test(token));
 
-export type ProofreadResult =
+type ProofreadResult =
 	| { ok: true; corrected: string; diff: DiffOp[]; changes: number }
 	| { ok: false; reason: string };
 

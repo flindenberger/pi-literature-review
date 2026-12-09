@@ -32,10 +32,10 @@ export interface WebHit {
 	text: string;
 }
 
-export type WebEngine = "searxng" | "exa";
+type WebEngine = "searxng" | "exa";
 
 /** Results asked per request. */
-export const WEB_RESULTS = 10;
+const WEB_RESULTS = 10;
 /** Characters of page text kept per hit (Exa): enough for a README's
  * citation block, small enough to keep the answer light. */
 const TEXT_CHARS = 4000;
@@ -84,7 +84,7 @@ export function parseExaResults(data: unknown): WebHit[] {
 		});
 }
 
-export async function searchSearxng(base: string, query: string, signal?: AbortSignal): Promise<WebHit[]> {
+async function searchSearxng(base: string, query: string, signal?: AbortSignal): Promise<WebHit[]> {
 	const params = new URLSearchParams({ q: query, format: "json" });
 	const response = await fetchSearxng(`${base}/search?${params}`, {
 		headers: { Accept: "application/json", ...userAgentHeader(true) },
@@ -93,7 +93,7 @@ export async function searchSearxng(base: string, query: string, signal?: AbortS
 	return parseSearxngResults(await response.json()).slice(0, WEB_RESULTS);
 }
 
-export async function searchExa(key: string, query: string, signal?: AbortSignal): Promise<WebHit[]> {
+async function searchExa(key: string, query: string, signal?: AbortSignal): Promise<WebHit[]> {
 	const response = await fetchExa("https://api.exa.ai/search", {
 		method: "POST",
 		headers: { "Content-Type": "application/json", Accept: "application/json", "x-api-key": key },

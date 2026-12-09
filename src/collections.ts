@@ -21,12 +21,12 @@ export const COLLECTION_FILE = COLLECTION_FACTS_FILE;
 /** The collection's notebook folder (the only folder marimo may write to). */
 export const COLLECTION_NOTEBOOK_DIR = NOTEBOOKS_PART;
 /** Collection keys in note and notebook routes: "@" + id ("@" never starts a paper's folder name). */
-export const COLLECTION_KEY_PREFIX = "@";
+const COLLECTION_KEY_PREFIX = "@";
 export const COLLECTION_ID = /^[a-z0-9][a-z0-9-]{0,63}$/;
-export const COLLECTION_NAME_MAX = 120;
+const COLLECTION_NAME_MAX = 120;
 export const COLLECTION_MAX_PAPERS = 500;
 
-export interface CollectionPaper {
+interface CollectionPaper {
 	base: string;
 	doi?: string;
 	title?: string;

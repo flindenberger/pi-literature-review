@@ -9,8 +9,8 @@
  * change. Pure in-memory state; the server routes are the only callers.
  */
 
-export type JobKind = "search" | "selection" | "index" | "report" | "chat" | "chat-report" | "pull" | "check";
-export type JobState = "running" | "done" | "failed" | "cancelled";
+type JobKind = "search" | "selection" | "index" | "report" | "chat" | "chat-report" | "pull" | "check";
+type JobState = "running" | "done" | "failed" | "cancelled";
 
 export interface JobInfo {
 	id: string;
@@ -25,27 +25,27 @@ export interface JobInfo {
 	result?: unknown;
 }
 
-export interface LineEvent {
+interface LineEvent {
 	type: "line";
 	job: string;
 	time: string;
 	text: string;
 }
 
-export interface JobEvent {
+interface JobEvent {
 	type: "job";
 	job: JobInfo;
 }
 
-export type RunnerEvent = LineEvent | JobEvent;
+type RunnerEvent = LineEvent | JobEvent;
 
-export interface JobContext {
+interface JobContext {
 	signal: AbortSignal;
 	log(text: string): void;
 }
 
 /** Lines kept for late subscribers. */
-export const LINE_BUFFER = 500;
+const LINE_BUFFER = 500;
 /** Finished jobs kept in the history list. */
 const HISTORY_LIMIT = 20;
 /** Jobs running at the same time. */

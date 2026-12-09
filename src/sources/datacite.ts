@@ -12,7 +12,7 @@ import { dataLinkFor, lookupCrossrefRelations } from "./crossref.ts";
 import { pacedClient } from "./polite.ts";
 
 /** Relation types that point from a record to its own material. */
-export const DATACITE_RELATION_TYPES = ["IsSupplementTo", "IsSupplementedBy", "References"];
+const DATACITE_RELATION_TYPES = ["IsSupplementTo", "IsSupplementedBy", "References"];
 
 const fetchPaced = pacedClient({ label: "DataCite", spacingMs: 500 });
 
@@ -38,7 +38,7 @@ export function dataLinksFromRelated(doi: string, related: unknown): DataLink[] 
 
 /** Links per lower-case DOI, for DOIs DataCite holds; absent = none. A
  * non-2xx answer throws; the caller degrades. */
-export async function lookupDataciteLinks(dois: string[]): Promise<Map<string, DataLink[]>> {
+async function lookupDataciteLinks(dois: string[]): Promise<Map<string, DataLink[]>> {
 	const unique = [...new Set(dois.map((doi) => doi.trim().toLowerCase())
 		.filter((doi) => doi && !doi.startsWith("10.48550/") && !/["()]/.test(doi)))];
 	const links = new Map<string, DataLink[]>();

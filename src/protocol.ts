@@ -39,7 +39,7 @@ export interface CitationSite {
 
 /** The session's document selection: named PDF basenames or the whole
  * library. */
-export type ScopeSelection = string[] | "library";
+type ScopeSelection = string[] | "library";
 
 /** One validated question round as persisted. */
 export interface Round {

@@ -9,7 +9,7 @@ import { lookupArxivViaOpenalex, lookupOpenalexDois } from "./sources/openalex.t
 import type { SourceRecord } from "./types.ts";
 
 /** At most this many identifiers per request. */
-export const MAX_DOI_LIST = 100;
+const MAX_DOI_LIST = 100;
 
 export interface ListedId {
 	/** As typed (trimmed). */
@@ -36,7 +36,7 @@ export function parseDoiList(text: string): ListedId[] | null {
 	return out.slice(0, MAX_DOI_LIST);
 }
 
-export interface DoiListDeps {
+interface DoiListDeps {
 	byDoi: (dois: string[]) => Promise<SourceRecord[]>;
 	byArxiv: (ids: string[]) => Promise<SourceRecord[]>;
 }

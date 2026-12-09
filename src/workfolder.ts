@@ -44,7 +44,7 @@ export function libraryWorkFolder(store: string): string {
  * folder, the collection's folder of several, the library's folder when
  * `wholeLibrary`. Null when there is no paper, or more than a collection
  * holds. */
-export function workFolderForPapers(store: string, papers: StorePaper[], wholeLibrary = false, made?: Date, live?: LiveLibrary): string | null {
+function workFolderForPapers(store: string, papers: StorePaper[], wholeLibrary = false, made?: Date, live?: LiveLibrary): string | null {
 	if (wholeLibrary) return libraryWorkFolder(store);
 	if (!papers.length) return null;
 	if (papers.length === 1) return join(storePlaces(store).papers, ensurePaperDir(store, papers[0]));
@@ -86,7 +86,7 @@ export function paperReportPath(store: string, report: { papers: Parameters<type
 }
 
 /** A report paper (ChatPaper of synthesis.ts) as the store names it. */
-export function storePaperOf(paper: { base: string; title?: string; authors?: string[]; year?: string | null; doi?: string; arxiv_id?: string; pdf_path?: string }): StorePaper {
+function storePaperOf(paper: { base: string; title?: string; authors?: string[]; year?: string | null; doi?: string; arxiv_id?: string; pdf_path?: string }): StorePaper {
 	return {
 		base: paper.base,
 		doi: paper.doi || (paper.arxiv_id ? `10.48550/arxiv.${paper.arxiv_id}` : ""),

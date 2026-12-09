@@ -22,7 +22,7 @@ import { reportDirs } from "../workfolder.ts";
 
 export { reportDirs };
 
-export const STAGES = ["lit-search", "lit-selection", "lit-synthesis"] as const;
+const STAGES = ["lit-search", "lit-selection", "lit-synthesis"] as const;
 export type Stage = (typeof STAGES)[number];
 
 /** Files the /files route serves, by extension. */
@@ -94,7 +94,7 @@ function readJson(path: string): unknown {
 /** The few facts of a paper index the library list needs, cached by
  * file size and modification time: an index file holds every chunk and
  * its vector, too large to parse on every list request. */
-export interface IndexSummary {
+interface IndexSummary {
 	chunks: number;
 	model: string;
 	key: string;
@@ -135,7 +135,7 @@ function listDir(dir: string): string[] {
 	}
 }
 
-export interface SearchRunEntry {
+interface SearchRunEntry {
 	/** Basename without extension (the HTML and JSON share it). */
 	name: string;
 	query: string;
@@ -171,7 +171,7 @@ export function listSearchRuns(root: string): SearchRunEntry[] {
 	return entries.sort((a, b) => b.generated.localeCompare(a.generated) || b.name.localeCompare(a.name));
 }
 
-export interface CandidateEntry {
+interface CandidateEntry {
 	id: string;
 	title: string;
 	year: string | null;
@@ -224,7 +224,7 @@ export function searchCandidates(root: string, name: string, libraryKeys: Set<st
 	return out;
 }
 
-export interface LibraryEntry {
+interface LibraryEntry {
 	base: string;
 	file: string;
 	dir: string;
@@ -245,7 +245,7 @@ export interface LibraryEntry {
  * name: shown in its own folder as a copy of that paper. `same` = same
  * size as the paper's file (a copy); else a different PDF that needs
  * another file name to be read. */
-export interface LibraryCopy {
+interface LibraryCopy {
 	base: string;
 	file: string;
 	dir: string;
@@ -291,7 +291,7 @@ export function listLibrary(root: string, cwd: string, match?: LibraryMatch): { 
 	return { papers, dirs, keys: new Set(found.matched.map((paper) => paper.key)), copies };
 }
 
-export interface ReportEntry {
+interface ReportEntry {
 	name: string;
 	kind: "synthesis" | "chat";
 	generated: string;
@@ -353,7 +353,7 @@ function listReportsIn(dir: string, entries: ReportEntry[]): void {
 	}
 }
 
-export interface SessionRound extends Round {
+interface SessionRound extends Round {
 	/** Protocol file base (the paper or scope identity the round was
 	 * recorded under). */
 	base: string;
@@ -361,7 +361,7 @@ export interface SessionRound extends Round {
 	paper_key: string;
 }
 
-export interface SessionEntry {
+interface SessionEntry {
 	session: string;
 	rounds: SessionRound[];
 	/** ISO time of the last round. */

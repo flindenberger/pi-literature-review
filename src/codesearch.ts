@@ -46,13 +46,13 @@ import { IN_BROWSER, type SourceRecord, type SourceScope } from "./types.ts";
 
 /* ---------------- 1. Types and registry ---------------- */
 
-export interface CodeSearchFailure {
+interface CodeSearchFailure {
 	/** Which step failed: "search", "readme", "resolve at arXiv", "resolve at OpenAlex". */
 	step: string;
 	error: string;
 }
 
-export interface CodeSearchResult {
+interface CodeSearchResult {
 	records: SourceRecord[];
 	/** Repository->identifier pairs gathered before resolution (transparency:
 	 * "12 candidates, 4 resolved"). */
@@ -78,7 +78,7 @@ export interface CodeSearchDeps {
 	webSearch: (query: string) => Promise<WebHit[]>;
 }
 
-export interface CodeSearchContext {
+interface CodeSearchContext {
 	signal?: AbortSignal;
 	warn?: (message: string) => void;
 	deps?: Partial<CodeSearchDeps>;
@@ -86,7 +86,7 @@ export interface CodeSearchContext {
 	listTopics?: string[];
 }
 
-export type CodeSearcher = (query: string, perSource: number, scope: SourceScope | undefined, ctx: CodeSearchContext) => Promise<CodeSearchResult>;
+type CodeSearcher = (query: string, perSource: number, scope: SourceScope | undefined, ctx: CodeSearchContext) => Promise<CodeSearchResult>;
 
 /** Wait limit for one ecosyste.ms request (list index, repository
  * metadata): it answers in a second or two when it is up. */
@@ -111,9 +111,9 @@ const REAL_DEPS: CodeSearchDeps = {
 
 /** Default GitHub topics for the awesome-lists searcher (config.ts owns
  * the list; codeListTopics() applies env/config overrides). */
-export const DEFAULT_LIST_TOPICS = DEFAULT_CODE_LIST_TOPICS;
+const DEFAULT_LIST_TOPICS = DEFAULT_CODE_LIST_TOPICS;
 /** At most this many lists are read per run (largest first). */
-export const MAX_LISTS = 8;
+const MAX_LISTS = 8;
 /** Identifier candidates gathered per source and query before resolution:
  * a multiple of the per-source cap so the gate has something to drop. */
 const CANDIDATE_FACTOR = 3;
@@ -135,7 +135,7 @@ export const LATE_DISCARD_YEARS = 5;
 
 /* ---------------- 2. Pure helpers ---------------- */
 
-export interface PaperId {
+interface PaperId {
 	kind: "arxiv" | "doi";
 	value: string;
 }
@@ -217,7 +217,7 @@ export function entryMatchesBlocks(entry: ListEntry, blocks: string[][]): boolea
 }
 
 /** A repository->identifier pair before resolution. */
-export interface CodePair {
+interface CodePair {
 	repoUrl: string;
 	id: PaperId;
 	/** created_at when the search answer already carried it (GitHub
@@ -256,7 +256,7 @@ export function repoUrlsFromText(text: string, except?: string): string[] {
 
 /** A README linking at least this many OTHER repositories reads as an
  * overview page (a paper list), not as one project's own README. */
-export const OVERVIEW_LINK_COUNT = 3;
+const OVERVIEW_LINK_COUNT = 3;
 
 /**
  * The paper's own repository out of a README's links: when the README
@@ -460,7 +460,7 @@ export async function resolvePairs(
 
 /** Hugging Face Papers: papers with a linked repository come first (the
  * point of the feature), papers without one follow and stay ungated. */
-export const searchHfPapersCode: CodeSearcher = async (query, perSource, scope, ctx) => {
+const searchHfPapersCode: CodeSearcher = async (query, perSource, scope, ctx) => {
 	const d = deps(ctx);
 	const failures: CodeSearchFailure[] = [];
 	const text = buildHfQuery(query, scope?.blocks);
@@ -493,12 +493,12 @@ async function githubReadmeSearch(source: string, qualifiers: string, query: str
 }
 
 /** GitHub repositories whose README cites arxiv.org and matches the query words. */
-export const searchGithubReadme: CodeSearcher = (query, perSource, scope, ctx) =>
+const searchGithubReadme: CodeSearcher = (query, perSource, scope, ctx) =>
 	githubReadmeSearch("github-readme", '"arxiv.org" in:readme', query, perSource, scope, ctx, "words");
 
 /** Google Earth Engine repositories (README names the GEE code editor)
  * whose README cites a DOI -- GEE papers are journal papers. */
-export const searchGeeGithub: CodeSearcher = (query, perSource, scope, ctx) =>
+const searchGeeGithub: CodeSearcher = (query, perSource, scope, ctx) =>
 	githubReadmeSearch("gee-github", '"code.earthengine.google.com" in:readme "doi.org" in:readme', query, perSource, scope, ctx, "blocks");
 
 /** Per-process cache of list entries: one run reads a list once, back-to-back
@@ -506,7 +506,7 @@ export const searchGeeGithub: CodeSearcher = (query, perSource, scope, ctx) =>
 const listCache = new Map<string, Promise<ListEntry[]>>();
 
 /** Curated lists found by topic; entries matched against the query blocks. */
-export const searchAwesomeLists: CodeSearcher = async (query, perSource, scope, ctx) => {
+const searchAwesomeLists: CodeSearcher = async (query, perSource, scope, ctx) => {
 	const d = deps(ctx);
 	const failures: CodeSearchFailure[] = [];
 	const blocks = scope?.blocks?.length ? scope.blocks : queryBlocks(query);
@@ -566,7 +566,7 @@ export const searchAwesomeLists: CodeSearcher = async (query, perSource, scope, 
 /** DataCite software records for the blocks: a record that names its
  * paper (IsSupplementTo / IsDescribedBy ... a DOI) pairs that DOI with its
  * repository directly; otherwise the repository's README is read. */
-export const searchDataciteSoftware: CodeSearcher = async (query, perSource, scope, ctx) => {
+const searchDataciteSoftware: CodeSearcher = async (query, perSource, scope, ctx) => {
 	const d = deps(ctx);
 	const failures: CodeSearchFailure[] = [];
 	const limit = perSource * CANDIDATE_FACTOR;
@@ -619,7 +619,7 @@ export function webQueries(words: string): string[] {
  * (the hit's own address or links in its text) are read like any other
  * repository; paper identifiers in a hit that is not a repository page
  * become papers without code (topic gate as for every code source). */
-export const searchWebCode: CodeSearcher = async (query, perSource, scope, ctx) => {
+const searchWebCode: CodeSearcher = async (query, perSource, scope, ctx) => {
 	const d = deps(ctx);
 	const failures: CodeSearchFailure[] = [];
 	const limit = perSource * CANDIDATE_FACTOR;

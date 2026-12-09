@@ -38,7 +38,7 @@ export const KEEP_TOOL_RESULTS = 5;
 /** After trimming the prompt is at most this share of the limit. */
 export const TARGET_SHARE = 0.65;
 /** Characters per token before the server reported a real count. */
-export const DEFAULT_CHARS_PER_TOKEN = 3.5;
+const DEFAULT_CHARS_PER_TOKEN = 3.5;
 export const CODE_PLACEHOLDER = "[code omitted - the current version is in the notebook cells]";
 export const ANSWER_PLACEHOLDER = "[rest of the answer omitted]";
 export const TOOL_PLACEHOLDER = "[tool result omitted]";
@@ -81,7 +81,7 @@ export interface ContextState {
 }
 
 /** The parts of one request, in characters. */
-export interface ContextParts {
+interface ContextParts {
 	/** marimo's system prompt (without the method sections). */
 	instructions: number;
 	/** The paper's method sections appended by the relay. */
@@ -276,7 +276,7 @@ function turnStage(messages: Message[], stage: number, dropped: number): Message
 	return out;
 }
 
-export interface TrimResult {
+interface TrimResult {
 	messages: Message[];
 	state: ContextState;
 	/** Estimated prompt tokens of the messages sent. */

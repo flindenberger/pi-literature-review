@@ -7,7 +7,7 @@
 
 import type { ServerResponse } from "node:http";
 
-export const KEEPALIVE_MS = 25_000;
+const KEEPALIVE_MS = 25_000;
 
 /** Encode one frame; exported so the test can assert the wire format. */
 export function sseFrame(event: string, data: unknown): string {

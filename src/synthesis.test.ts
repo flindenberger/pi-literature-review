@@ -7,9 +7,8 @@
  */
 
 import assert from "node:assert/strict";
-import { type CorpusDeps, INDEX_SCHEMA, type LibraryMatch, type PaperIndex } from "./corpus.ts";
+import { INDEX_SCHEMA, type PaperIndex } from "./corpus.ts";
 import { CHUNK_SIGNATURE } from "./extract.ts";
-import type { GenerateOptions } from "./llm.ts";
 import {
 	buildPrompt,
 	assembleReport,

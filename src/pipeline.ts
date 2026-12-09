@@ -12,7 +12,7 @@ export interface MergedRecord extends Omit<SourceRecord, "source"> {
 	sources: string[];
 }
 
-export interface FilterResult {
+interface FilterResult {
 	kept: SourceRecord[];
 	dropped: Array<{ record: SourceRecord; reason: string }>;
 }

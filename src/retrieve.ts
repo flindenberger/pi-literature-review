@@ -125,7 +125,7 @@ export function perPaperShare(perPaperMin: number, papers: number, cap: number):
  * `share` excerpts first, the rest of the cap by score; the list is then
  * ranked by score and renumbered like unionChunks. Without a share it is
  * unionChunks. Pure. */
-export function balancedUnion(perQuery: RetrievedChunk[][], vectors: number[][], indexes: PaperIndex[], cap: number, perPaperMin: number): RetrievedChunk[] {
+function balancedUnion(perQuery: RetrievedChunk[][], vectors: number[][], indexes: PaperIndex[], cap: number, perPaperMin: number): RetrievedChunk[] {
 	const share = perPaperShare(perPaperMin, indexes.length, cap);
 	if (!share) return unionChunks(perQuery, cap);
 	const guaranteed = indexes.flatMap((index) => unionChunks(vectors.map((vector) => topKChunks(vector, [index], share)), share));
@@ -153,7 +153,7 @@ export const TRANSLATE_SYSTEM_PROMPT =
 
 /** Hard cap on the translation call -- a runaway thinking model must not
  * turn query building into a long wait. */
-export const TRANSLATE_MAX_TOKENS = 256;
+const TRANSLATE_MAX_TOKENS = 256;
 
 /** Default translator: one small generate() call on the caller's backend.
  * The engines pass their resolved generator model so the translation runs
@@ -216,7 +216,7 @@ export async function buildQueryVariants(
  * stay untouched; the LEXICAL_TERM_MAX_HITS rule remains the second net.
  * Quoted phrases BYPASS this list (explicit user intent).
  */
-export const SALIENT_STOPWORDS: ReadonlySet<string> = new Set([
+const SALIENT_STOPWORDS: ReadonlySet<string> = new Set([
 	// German interrogatives (mid-sentence, e.g. after a comma).
 	"welche", "welcher", "welches", "was", "wer", "wie", "wo", "wann", "warum", "wieso", "weshalb",
 	// German meta-words about paper and conversation.
@@ -303,7 +303,7 @@ export function lexicalTermPattern(term: string): RegExp | null {
  * a Sentinel paper) and is dropped from the lexical layer. */
 export const LEXICAL_TERM_MAX_HITS = 8;
 
-export interface LexicalHit {
+interface LexicalHit {
 	paper: PaperIndex["paper"];
 	page: number;
 	text: string;
@@ -368,9 +368,9 @@ export function lexicalMatches(terms: string[], indexes: PaperIndex[]): LexicalH
 
 /** Guaranteed excerpt slots for lexical hits; the embedding union fills
  * the rest of the cap. */
-export const MAX_LEXICAL_CHUNKS = 4;
+const MAX_LEXICAL_CHUNKS = 4;
 
-export interface RetrieveOptions {
+interface RetrieveOptions {
 	/** The user's question(s), verbatim -- variants and lexical terms both
 	 * start from these. */
 	queries: string[];
@@ -396,7 +396,7 @@ export interface RetrieveOptions {
 	signal?: AbortSignal;
 }
 
-export interface RetrievalResult {
+interface RetrievalResult {
 	/** Final numbered excerpt list (1..m) for the prompt: embedding-ranked
 	 * chunks first, lexical-only additions appended. */
 	chunks: RetrievedChunk[];

@@ -27,7 +27,7 @@ import { buildPaperMeta, parseIdentifier, type PaperMeta, type SidecarEntry } fr
 import { extractFirstPages } from "./extract.ts";
 import { lookupArxivIds } from "./sources/arxiv.ts";
 import { openAlexHeaders, openAlexStatusHint } from "./sources/openalex.ts";
-import { contactMailto, userAgent } from "./types.ts";
+import { contactMailto } from "./types.ts";
 import { twinSaver } from "./library.ts";
 
 /** Pages scanned for the paper's own identifier. Front matter only: deeper
@@ -35,7 +35,7 @@ import { twinSaver } from "./library.ts";
 const SCAN_PAGES = 2;
 const LOOKUP_TIMEOUT_MS = 20_000;
 
-export interface FoundIdentifier {
+interface FoundIdentifier {
 	kind: "doi" | "arxiv";
 	id: string;
 }
@@ -204,7 +204,7 @@ export async function adoptUnmatched(
 
 /** OpenAlex by-DOI lookup; 404 = unknown identifier (null). Same API the
  * enrichment step uses; fields are copied verbatim. */
-export async function lookupDoiOpenAlex(doi: string, signal?: AbortSignal): Promise<SidecarEntry | null> {
+async function lookupDoiOpenAlex(doi: string, signal?: AbortSignal): Promise<SidecarEntry | null> {
 	const mailto = contactMailto();
 	const query = mailto ? `?mailto=${encodeURIComponent(mailto)}` : "";
 	const response = await fetch(
@@ -236,7 +236,7 @@ export async function lookupDoiOpenAlex(doi: string, signal?: AbortSignal): Prom
 }
 
 /** arXiv by-ID lookup; an empty feed = unknown identifier (null). */
-export async function lookupArxivById(id: string, _signal?: AbortSignal): Promise<SidecarEntry | null> {
+async function lookupArxivById(id: string, _signal?: AbortSignal): Promise<SidecarEntry | null> {
 	const [record] = await lookupArxivIds([id]);
 	if (!record) return null;
 	return {

@@ -29,7 +29,7 @@ import type { ServerResponse } from "node:http";
 import type { ThinkingSetting } from "../config.ts";
 
 /** The model name marimo's picker shows for the Coding Notebook LLM. */
-export const RELAY_MODEL = "LLM";
+const RELAY_MODEL = "LLM";
 export const THINKING_SUFFIX = " (thinking on)";
 export const NO_THINKING_SUFFIX = " (thinking off)";
 
@@ -59,7 +59,7 @@ export type NotebookTarget =
 		complete: (system: string, turns: ChatTurn[], thinking: ThinkingSetting, signal: AbortSignal) => Promise<string>;
 	};
 
-export interface ChatTurn {
+interface ChatTurn {
 	role: "user" | "assistant";
 	text: string;
 }
@@ -128,7 +128,7 @@ export function thinkingLevel(model: unknown, setting: ThinkingSetting): Thinkin
 }
 
 /** The server's counts of one request, null when not sent. */
-export interface RelayCounts {
+interface RelayCounts {
 	promptTokens: number | null;
 	cachedTokens: number | null;
 	promptMs: number | null;
@@ -136,7 +136,7 @@ export interface RelayCounts {
 	outputMs: number | null;
 }
 
-export interface RelayOptions {
+interface RelayOptions {
 	/** Appended to the system message (the paper's method sections). */
 	extra?: string;
 	/** The notebook's thinking setting (default "low"). */
@@ -249,7 +249,7 @@ export class LoopWatch {
 }
 
 /** The note the relay adds to the chat after stopping a loop. */
-export function loopNote(line: string): string {
+function loopNote(line: string): string {
 	const shown = line.length > 80 ? `${line.slice(0, 80)}...` : line;
 	return `\n\n[Stopped: the model repeated the line "${shown}" ${LOOP_LINE_REPEATS} times. Ask again.]`;
 }
@@ -315,7 +315,7 @@ const num = (value: unknown): number | null => (typeof value === "number" && Num
 
 /** The counts of a chunk or reply into `counts`: OpenAI usage and
  * llama.cpp's timings (prompt_n = tokens read anew, cache_n = reused). */
-export function readCounts(chunk: Record<string, unknown>, counts: RelayCounts): void {
+function readCounts(chunk: Record<string, unknown>, counts: RelayCounts): void {
 	const usage = chunk.usage as { prompt_tokens?: unknown; completion_tokens?: unknown; prompt_tokens_details?: { cached_tokens?: unknown } } | undefined;
 	if (usage && typeof usage === "object") {
 		counts.promptTokens = num(usage.prompt_tokens) ?? counts.promptTokens;

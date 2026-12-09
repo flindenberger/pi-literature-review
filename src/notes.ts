@@ -30,7 +30,7 @@ export const NOTE_IMAGE_NAME = /^(p\d{1,5}|pasted)-\d{1,5}\.(png|jpe?g|gif|webp)
  * and year name its folder, see store.ts). */
 export type PaperRef = StorePaper;
 
-export interface StoredNote {
+interface StoredNote {
 	/** The paper's folder name below papers/ (or "@<id>"). */
 	dir: string;
 	/** The Markdown body without the front matter. */
@@ -183,7 +183,7 @@ export function notedBases(store: string): string[] {
 }
 
 /** A paper note as the History lists it. */
-export interface NoteEntry {
+interface NoteEntry {
 	/** The paper's folder name below papers/. */
 	dir: string;
 	/** Base, DOI and title from the note's front matter. */

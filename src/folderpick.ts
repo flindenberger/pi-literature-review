@@ -14,7 +14,7 @@ import { execFile } from "node:child_process";
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 
-export interface PickCommand {
+interface PickCommand {
 	command: string;
 	args: string[];
 }

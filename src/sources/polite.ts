@@ -7,7 +7,7 @@
  * HTTP status; the caller decides what that means for the run.
  */
 
-export const TIMEOUT_MS = 30_000;
+const TIMEOUT_MS = 30_000;
 
 /** Fixed backoff per retry when the server names no usable Retry-After. */
 const RETRY_DELAYS_MS = [5_000, 15_000];
@@ -34,7 +34,7 @@ function sleep(ms: number): Promise<void> {
 	return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
-export interface PacedClientOptions {
+interface PacedClientOptions {
 	/** Name used in error messages ("arXiv answered HTTP 503"). */
 	label: string;
 	/** Minimum time between two requests of this client; a function when
@@ -52,7 +52,7 @@ export interface PacedClientOptions {
 	statusHint?: (status: number) => string | null;
 }
 
-export type PacedFetch = (url: string, init?: RequestInit, opts?: { retry?: boolean }) => Promise<Response>;
+type PacedFetch = (url: string, init?: RequestInit, opts?: { retry?: boolean }) => Promise<Response>;
 
 /**
  * A paced, retrying fetch for ONE source. Every call waits for the spacing,

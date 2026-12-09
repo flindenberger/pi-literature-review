@@ -16,7 +16,7 @@
 import type { MergedRecord } from "./pipeline.ts";
 import { errorName, IN_BROWSER, userAgentHeader, warn } from "./types.ts";
 
-export interface VerifiedRecord extends MergedRecord {
+interface VerifiedRecord extends MergedRecord {
 	verified: boolean;
 	verify_note: string;
 }
@@ -40,7 +40,7 @@ function explainStatus(status: number | null): string {
 }
 
 /** Result of one HEAD request: the status code, or null with an error note. */
-export type HeadStatus = { status: number | null; note: string };
+type HeadStatus = { status: number | null; note: string };
 export type HeadFn = (url: string, signal?: AbortSignal) => Promise<HeadStatus>;
 
 /** One polite HEAD request (per-request timeout combined with the run's

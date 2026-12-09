@@ -21,7 +21,7 @@ export interface PiSessionDeps {
 	home(): string;
 }
 
-export function realPiSessionDeps(): PiSessionDeps {
+function realPiSessionDeps(): PiSessionDeps {
 	return {
 		entries: (dir) => {
 			try {

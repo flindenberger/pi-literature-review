@@ -12,7 +12,7 @@ import { githubToken } from "../config.ts";
 import { userAgentHeader } from "../types.ts";
 import { pacedClient } from "./polite.ts";
 
-export const GITHUB_SEARCH_URL = "https://api.github.com/search/repositories";
+const GITHUB_SEARCH_URL = "https://api.github.com/search/repositories";
 const RAW_URL = "https://raw.githubusercontent.com";
 /** GitHub's search rate limit is 10 requests/min unauthenticated, 30/min
  * with a token. Module-wide pacing, spanning back-to-back runs; GitHub
@@ -20,7 +20,7 @@ const RAW_URL = "https://raw.githubusercontent.com";
  * request so a config change applies without a restart. */
 const GITHUB_SPACING_MS = 6_500;
 const GITHUB_SPACING_AUTH_MS = 2_100;
-export const fetchGithub = pacedClient({
+const fetchGithub = pacedClient({
 	label: "GitHub",
 	spacingMs: () => (githubToken() ? GITHUB_SPACING_AUTH_MS : GITHUB_SPACING_MS),
 	rateLimitStatuses: [403, 429],
@@ -37,7 +37,7 @@ const fetchRaw = pacedClient({ label: "GitHub raw", spacingMs: 250, passStatuses
 export const LIST_REPO_NAME = /awesome|daily|weekly|digest|arxiv|papers?([_-]|\b)|reading|survey|collection|curated|\bstars?\b|\bstarred\b/i;
 
 /** Request headers for the REST API; the optional token raises the limit. */
-export function githubHeaders(token: string = githubToken()): Record<string, string> {
+function githubHeaders(token: string = githubToken()): Record<string, string> {
 	return {
 		...userAgentHeader(),
 		Accept: "application/vnd.github+json",

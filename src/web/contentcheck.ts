@@ -20,15 +20,15 @@ import { highlightPhrase } from "../synthesis.ts";
 export const CHECK_MAX_CHARS = 700;
 export const CHECK_TIMEOUT_MS = 120_000;
 /** Passages put before the model. */
-export const CHECK_PASSAGES = 5;
+const CHECK_PASSAGES = 5;
 /** Passages added because they hold a number of the statement. */
-export const CHECK_NUMBER_PASSAGES = 2;
+const CHECK_NUMBER_PASSAGES = 2;
 /** Papers of a shared note that are searched. */
-export const CHECK_MAX_PAPERS = 8;
+const CHECK_MAX_PAPERS = 8;
 
-export type CheckVerdict = "supported" | "contradicted" | "not_found";
+type CheckVerdict = "supported" | "contradicted" | "not_found";
 
-export interface CheckPassage {
+interface CheckPassage {
 	/** PDF basename of the paper the passage is from. */
 	base: string;
 	title: string;
@@ -38,13 +38,13 @@ export interface CheckPassage {
 	phrase: string | null;
 }
 
-export interface CheckNumber {
+interface CheckNumber {
 	value: string;
 	/** The number stands somewhere else in the paper's text. */
 	inPaper: boolean;
 }
 
-export interface CheckResult {
+interface CheckResult {
 	statement: string;
 	verdict: CheckVerdict;
 	/** Index into `passages` of the passage the verdict rests on. */
@@ -59,7 +59,7 @@ export interface CheckResult {
 	withdrawn?: string;
 }
 
-export const CHECK_SYSTEM = [
+const CHECK_SYSTEM = [
 	"You check one statement from a researcher's notes against numbered excerpts of the paper the notes are about.",
 	"The statement may be terse, misspelled or mix languages; judge its content, not its wording.",
 	"Decide: SUPPORTED when an excerpt says the same; CONTRADICTED when an excerpt says something different about the same thing (another number, year, sensor, method, class, or the opposite); NOT_FOUND when the excerpts do not speak about it.",
@@ -164,7 +164,7 @@ export function quotePhrase(quote: string): string | null {
 	return run.length >= 4 ? run.join(" ") : null;
 }
 
-export interface CheckDeps {
+interface CheckDeps {
 	/** The library's papers that can be asked. */
 	pool: (signal?: AbortSignal) => Promise<LibraryPaper[]>;
 	/** The indexes of these papers (made when missing). */

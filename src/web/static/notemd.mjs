@@ -28,7 +28,7 @@
 	                                    
 	              
 
-                                              
+                                       
 
 /** Deepest list nesting and paragraph indent (0 = none). */
 export const MAX_LEVEL = 3;

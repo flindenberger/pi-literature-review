@@ -43,7 +43,7 @@ export interface StoredConversation {
 }
 
 /** What the rail lists per conversation (no dialog payload). */
-export interface ConversationSummary {
+interface ConversationSummary {
 	id: string;
 	title: string;
 	started: string;

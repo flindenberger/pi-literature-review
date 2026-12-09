@@ -93,7 +93,7 @@ export function flattenBlockTerms(blocks: string[][] | undefined): string {
  * peer-review reports and author replies of open review platforms
  * (Copernicus "Reply on RC1", typed peer-review), datasets, journal
  * issues, components, grants and standards. */
-export const CROSSREF_WORK_TYPES = [
+const CROSSREF_WORK_TYPES = [
 	"journal-article", "proceedings-article", "posted-content", "book-chapter",
 	"book", "monograph", "edited-book", "report", "dissertation",
 ];
@@ -151,12 +151,12 @@ export async function searchCrossref(query: string, rows: number, scope?: Source
  * journals deposit their "Code and data availability" assets as
  * is-part-of; other publishers use is-supplemented-by or references.
  * Preprint, review and comment relations are never material. */
-export const DATA_RELATION_TYPES = ["is-supplemented-by", "is-part-of", "references"];
+const DATA_RELATION_TYPES = ["is-supplemented-by", "is-part-of", "references"];
 
 /** Known data and code archives, matched by DOI prefix or by URL. A target
  * outside this list is not shown: the relation field also carries links to
  * other papers, which are not material. */
-export const DATA_ARCHIVES: Array<{ archive: string; doi?: RegExp; url?: RegExp }> = [
+const DATA_ARCHIVES: Array<{ archive: string; doi?: RegExp; url?: RegExp }> = [
 	{ archive: "Zenodo", doi: /^10\.5281\/zenodo\./i, url: /^https?:\/\/(?:www\.)?zenodo\.org\//i },
 	{ archive: "PANGAEA", doi: /^10\.1594\/pangaea\./i, url: /^https?:\/\/(?:doi\.)?pangaea\.de\//i },
 	{ archive: "Mendeley Data", doi: /^10\.17632\//, url: /^https?:\/\/data\.mendeley\.com\//i },

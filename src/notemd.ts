@@ -27,7 +27,7 @@ export type Block =
 	| { t: "table"; rows: Inline[][][] }
 	| { t: "hr" };
 
-export type NoteMeta = Record<string, string>;
+type NoteMeta = Record<string, string>;
 
 /** Deepest list nesting and paragraph indent (0 = none). */
 export const MAX_LEVEL = 3;

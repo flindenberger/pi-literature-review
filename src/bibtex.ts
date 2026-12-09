@@ -37,14 +37,14 @@ export interface BibPaper {
 
 /** One parsed BibTeX entry: type, key and fields in their order. Values
  * keep their raw form ("{...}" or a bare macro like Apr). */
-export interface BibEntry {
+interface BibEntry {
 	type: string;
 	key: string;
 	fields: Array<[string, string]>;
 }
 
 /** One exported entry and where its fields came from. */
-export interface BibResult {
+interface BibResult {
 	key: string;
 	bases: string[];
 	title: string;
@@ -159,14 +159,14 @@ export function protectTitle(title: string): string {
 }
 
 /** Write an entry with aligned fields. */
-export function formatEntry(entry: BibEntry): string {
+function formatEntry(entry: BibEntry): string {
 	const width = Math.max(...entry.fields.map(([name]) => name.length), 0);
 	const lines = entry.fields.map(([name, value]) => `  ${name.padEnd(width)} = ${value}`);
 	return `@${entry.type}{${entry.key},\n${lines.join(",\n")}\n}`;
 }
 
 /** The registry's entry, tidied, with the key set later. */
-export function cleanRegistryEntry(entry: BibEntry, doi: string): BibEntry {
+function cleanRegistryEntry(entry: BibEntry, doi: string): BibEntry {
 	const fields: Array<[string, string]> = [];
 	const byName = new Map(entry.fields.map(([name, value]) => [name, value]));
 	for (const name of KEEP) {
@@ -192,7 +192,7 @@ export function cleanRegistryEntry(entry: BibEntry, doi: string): BibEntry {
 /** A title from a file name without a record: the words after the year,
  * the author's name and short codes ("2024_Guccione_C6_Proficient_Calibration"
  * -> "Proficient Calibration"); the whole name when nothing is left. */
-export function titleFromFileName(base: string): string {
+function titleFromFileName(base: string): string {
 	const words = base.split(/[_\s]+/).filter(Boolean);
 	let start = 0;
 	while (start < words.length && (/^(?:19|20)\d\d$/.test(words[start]) || /^[A-Za-z]{0,2}\d+$/.test(words[start]) || (start <= 1 && /^\p{Lu}\p{Ll}+$/u.test(words[start]) && start === words.findIndex((word) => /^\p{Lu}\p{Ll}+$/u.test(word))))) start++;
@@ -224,7 +224,7 @@ export function entryKey(entry: BibEntry, paper: BibPaper): string {
 }
 
 /** Give each entry its key; clashes get a, b, ... in a fixed order (by DOI or file name). */
-export function assignKeys(items: Array<{ entry: BibEntry; key: string; sortBy: string }>): void {
+function assignKeys(items: Array<{ entry: BibEntry; key: string; sortBy: string }>): void {
 	const groups = new Map<string, typeof items>();
 	for (const item of items) groups.set(item.key, [...(groups.get(item.key) ?? []), item]);
 	for (const [key, group] of groups) {
@@ -235,7 +235,7 @@ export function assignKeys(items: Array<{ entry: BibEntry; key: string; sortBy: 
 }
 
 /** Fetches a DOI's BibTeX from the registry; null when it cannot. */
-export type BibFetcher = (doi: string) => Promise<string | null>;
+type BibFetcher = (doi: string) => Promise<string | null>;
 
 /** doi.org content negotiation, no contact address sent, cached per DOI. */
 export function registryFetcher(root: string, timeoutMs = 15_000): BibFetcher {

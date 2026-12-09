@@ -16,19 +16,19 @@
  * per paper (LlmContext.papers).
  */
 
-import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import type { PaperRef } from "./notes.ts";
 import { ensurePaperDir, findPaperDir, NOTEBOOKS_PART, PAPER_FACTS_FILE, paperDirs, paperFolderByDir, prunePaperFolder, readPaperFacts, storePlaces } from "./store.ts";
 
 /** The folder's link to its paper (base, DOI, title), for renamed PDFs. */
-export const PAPER_FILE = ".paper.json";
+const PAPER_FILE = ".paper.json";
 export const AGENTS_FILE = "AGENTS.md";
 /** The ticked method sections as a file in the notebook folder: the same
  * text marimo's chat gets, for terminal agents and for the user to read. */
 export const METHODS_FILE = "methods.md";
 /** Which method sections marimo's chat gets (per paper folder). */
-export const LLM_CONTEXT_FILE = ".llm-context.json";
+const LLM_CONTEXT_FILE = ".llm-context.json";
 /** The marimo release the notebooks are written for and started with. */
 export const MARIMO_VERSION = "0.26.0";
 /** Marks the head cell (the paper's details). */
@@ -50,7 +50,7 @@ export interface HeadSection {
 	text: string;
 }
 
-export interface PackageChoice {
+interface PackageChoice {
 	id: string;
 	/** Name in the dependency list (PEP 723). */
 	pip: string;
@@ -107,7 +107,7 @@ export function ensureNotebookDir(store: string, paper: PaperRef): string {
 	return folder;
 }
 
-export interface NotebookFile {
+interface NotebookFile {
 	name: string;
 	/** Last change (ISO). */
 	updated: string;
@@ -147,7 +147,7 @@ export function notebookBases(store: string): string[] {
 }
 
 /** A paper's notebook folder as the History lists it. */
-export interface NotebookEntry {
+interface NotebookEntry {
 	/** The paper's folder name below papers/. */
 	dir: string;
 	/** The notebooks folder (absolute). */
@@ -281,7 +281,7 @@ export function headCell(paper: NotebookPaper, facts: HeadFacts | null = null): 
 }
 
 /** A head cell holding the given Markdown. */
-export function headCellOf(markdown: string): string {
+function headCellOf(markdown: string): string {
 	return `@app.cell(hide_code=True)
 def _():
     ${HEAD_MARK}
@@ -294,7 +294,7 @@ ${rawString(markdown).split("\n").map((line) => (line ? `    ${line}` : "")).joi
 
 /** The setup cell: marimo plus the chosen packages, imported once for the
  * whole notebook. */
-export function setupCell(packages: PackageChoice[]): string {
+function setupCell(packages: PackageChoice[]): string {
 	const lines = ["import marimo as mo", ...packages.map((choice) => choice.importLine)];
 	return `with app.setup:\n${lines.map((line) => `    ${line}`).join("\n")}\n`;
 }
@@ -370,7 +370,7 @@ export function withHeadMarkdown(source: string, head: string): string {
 /** The method sections marimo's chat gets: switched on or off, the
  * ticked sections of the outline (id and title, so a changed outline
  * drops a section instead of sending another). */
-export interface LlmContext {
+interface LlmContext {
 	methods: boolean;
 	sections: { id: string; title: string }[];
 	/** A collection's folder: the ticked sections per paper. */
@@ -455,7 +455,7 @@ export const AGENTS_DEFAULT_PARTS: AgentsPart[] = [...AGENTS_PARTS];
 /** The progress file terminal agents keep in the notebook folder. */
 export const PROGRESS_FILE = "PROGRESS.md";
 
-export interface AgentsInput {
+interface AgentsInput {
 	paper: NotebookPaper;
 	notebook: string;
 	sections: HeadSection[];
@@ -572,7 +572,7 @@ export function agentsMarkdown(input: AgentsInput): string {
 	return out.join("\n").trimEnd() + "\n";
 }
 
-export interface CollectionAgentsInput {
+interface CollectionAgentsInput {
 	name: string;
 	notebook: string;
 	papers: Array<{ paper: NotebookPaper; sections: HeadSection[] }>;
@@ -618,7 +618,7 @@ function tomlString(value: string): string {
 	return JSON.stringify(value);
 }
 
-export interface MarimoConfigInput {
+interface MarimoConfigInput {
 	/** OpenAI-compatible address of our relay (…/v1). */
 	relay: string;
 	/** Relay key (marimo sends it as the API key). */

@@ -12,7 +12,7 @@ import { storePlaces } from "../store.ts";
 import type { RelayEnd } from "./nbrelay.ts";
 
 /** Size limit of the log file (characters; about the same in bytes). */
-export const LOG_MAX_BYTES = 512 * 1024;
+const LOG_MAX_BYTES = 512 * 1024;
 
 /** The log file of a store. */
 export function relayLogPath(root: string): string {

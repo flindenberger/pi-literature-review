@@ -220,7 +220,7 @@ export function isExtractionUsable(pages: string[]): boolean {
 	return letters >= MIN_TOTAL_LETTERS && letters / pages.length >= MIN_MEAN_LETTERS_PER_PAGE;
 }
 
-export interface PageChunk {
+interface PageChunk {
 	/** 1-based page number the chunk starts on. */
 	page: number;
 	text: string;
@@ -233,7 +233,7 @@ function splitSentences(text: string): string[] {
 	return text.split(/(?<=[.!?])\s+(?=[A-Z0-9"'(“])/).filter((s) => s.trim().length > 0);
 }
 
-export interface ChunkOptions {
+interface ChunkOptions {
 	targetChars?: number;
 	minChars?: number;
 	overlapChars?: number;
@@ -291,7 +291,7 @@ export function chunkPages(pages: string[], options: ChunkOptions = {}): PageChu
 export const PHRASE_MIN_WORDS = 3;
 /** Upper bound; a chunk of CHUNK_TARGET_CHARS holds roughly this many
  * words, so in practice the whole excerpt is offered for highlighting. */
-export const PHRASE_MAX_WORDS = 200;
+const PHRASE_MAX_WORDS = 200;
 
 /**
  * How many LEADING words of a chunk the PDF viewer can actually highlight.

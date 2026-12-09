@@ -75,7 +75,7 @@ export function moduleGraph(entry: string): string[] {
 /** One module for the browser: types removed, imports pointed at `.js`
  * files and stand-ins. `shimDir` is where the stand-ins lie relative to
  * the converted file. */
-export function convertModule(code: string, shimDir: string): string {
+function convertModule(code: string, shimDir: string): string {
 	const plain = stripTypeScriptTypes(code, { mode: "strip" })
 		// pdf.js is served as a static file in the demo; the server only
 		// names it at start-up.

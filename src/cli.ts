@@ -16,7 +16,6 @@
  */
 
 import { mkdirSync, readFileSync } from "node:fs";
-import { join } from "node:path";
 
 import { adoptUnmatched, realAdoptDeps } from "./adopt.ts";
 import { runChatReport, runReport, runRound } from "./synthesis.ts";

@@ -58,7 +58,7 @@ export interface SearchForm {
 	authorScope?: "query" | "all";
 }
 
-export interface IntakeResult {
+interface IntakeResult {
 	options: SearchOptions;
 	warnings: string[];
 	/** The composed query, for the response and the file name. */

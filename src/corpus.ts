@@ -178,7 +178,7 @@ export function matchLibraryCore(
 	};
 }
 
-export interface LibrarySourceOptions {
+interface LibrarySourceOptions {
 	/** Working directory of the legacy chain; default process.cwd(). */
 	cwd?: string;
 	/** The user's PDF folders; default the configured ones (pdfFolders()). */
@@ -314,11 +314,11 @@ export const INDEX_SCHEMA = 3;
 /** True when an index still holds LaTeXiT equation sources (`<latexit ...>`
  * plus base64), which extraction strips now. Such an index is rebuilt; the
  * others stay valid, so no schema change forces a full re-index. */
-export function holdsLatexit(index: Pick<PaperIndex, "chunks">): boolean {
+function holdsLatexit(index: Pick<PaperIndex, "chunks">): boolean {
 	return index.chunks.some((chunk) => chunk.text.includes("<latexit"));
 }
 
-export interface IndexedChunk {
+interface IndexedChunk {
 	id: number;
 	page: number;
 	text: string;
@@ -391,7 +391,7 @@ export function realCorpusDeps(embed: CorpusDeps["embed"]): CorpusDeps {
 	};
 }
 
-export interface EnsureIndexedOptions {
+interface EnsureIndexedOptions {
 	/** Re-extract and re-embed everything, ignoring cached indexes. */
 	force?: boolean;
 	onProgress?: (message: string) => void;

@@ -26,7 +26,7 @@ export const MARIMO_AI_EXTRA = "pydantic-ai-slim[openai]>=2.34,<3";
 /** At most this many marimo processes run; the least recently used stops first. */
 export const MAX_RUNNING = 3;
 /** A notebook nobody looked at or chatted in for this long is stopped. */
-export const IDLE_MS = 30 * 60_000;
+const IDLE_MS = 30 * 60_000;
 /** First start downloads marimo and the notebook's packages. */
 const READY_TIMEOUT_MS = 300_000;
 const LOG_LINES = 40;
@@ -37,7 +37,7 @@ const MARIMO_CSS = `:root { --marimo-text-font: system-ui, -apple-system, "Segoe
 body { font-family: system-ui, -apple-system, "Segoe UI", Helvetica, Arial, sans-serif; }
 `;
 
-export interface ToolCheck {
+interface ToolCheck {
 	/** uv's version line, null when uv is missing. */
 	uv: string | null;
 	/** bubblewrap usable here (Linux, installed, user namespaces allowed). */
@@ -150,9 +150,9 @@ function freePort(): Promise<number> {
 	});
 }
 
-export type SessionState = "starting" | "ready" | "failed" | "stopped";
+type SessionState = "starting" | "ready" | "failed" | "stopped";
 
-export interface MarimoSession {
+interface MarimoSession {
 	/** Relay key (also names the config folder). */
 	key: string;
 	folder: string;
@@ -168,7 +168,7 @@ export interface MarimoSession {
 	child: ChildProcess | null;
 }
 
-export interface SessionView {
+interface SessionView {
 	file: string;
 	state: SessionState;
 	url: string | null;
@@ -177,7 +177,7 @@ export interface SessionView {
 	log: string[];
 }
 
-export interface MarimoManagerOptions {
+interface MarimoManagerOptions {
 	/** Data store (hidden inside the sandbox; marimo configs live in <store>/marimo/). */
 	store: string;
 	/** Our relay root for a key: http://127.0.0.1:<port>/nb-llm/<key>/v1. */

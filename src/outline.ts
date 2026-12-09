@@ -15,7 +15,7 @@ import { readFileSync } from "node:fs";
 import { cleanPageText } from "./extract.ts";
 import { loadUnpdf, PDFJS_OPTIONS } from "./pdfjs-find.ts";
 
-export interface OutlineSection {
+interface OutlineSection {
 	/** Position in the list ("s0", "s1", ...); stable for one outline. */
 	id: string;
 	title: string;
@@ -37,7 +37,7 @@ export interface PaperOutline {
 
 /** A section start found in the PDF: page (1-based) and, when the heading
  * line was found in the page text, its line number on that page. */
-export interface SectionMark {
+interface SectionMark {
 	title: string;
 	level: number;
 	page: number;
