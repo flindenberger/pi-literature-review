@@ -96,4 +96,25 @@ const openCodeDirect = await provider.notebookTarget!();
 assert.equal(openCodeDirect.kind, "openai");
 if (openCodeDirect.kind === "openai") assert.deepEqual(openCodeDirect.headers, { "x-extra": "1", "x-opencode-session": "sess-1" });
 
+// A model that refuses a temperature is asked again without one, then never with one.
+{
+	const { completeWithPiModel } = await import("../extensions/pi-model.ts");
+	const fixed = { provider: "gateway", id: "fixed-temp", name: "Fixed", api: "anthropic-messages", baseUrl: "https://api.example.com" };
+	const sent: Array<number | undefined> = [];
+	const refusing = {
+		model: fixed,
+		modelRegistry: {
+			streamSimple: (_model: unknown, _context: unknown, options?: { temperature?: number }) => {
+				sent.push(options?.temperature);
+				return { result: async () => (options?.temperature !== undefined
+					? { stopReason: "error", errorMessage: '400 {"message":"`temperature` is deprecated for this model."}', content: [] }
+					: { stopReason: "stop", content: [{ type: "text", text: "fine" }] }) };
+			},
+		},
+	} as never;
+	assert.equal(await completeWithPiModel(refusing, { system: "s", user: "u", temperature: 0.2 }), "fine");
+	assert.equal(await completeWithPiModel(refusing, { system: "s", user: "u", temperature: 0.2 }), "fine");
+	assert.deepEqual(sent, [0.2, undefined, undefined]);
+}
+
 console.log("pimodel.test.ts: all assertions passed");

@@ -104,3 +104,11 @@ export function piTuiHyperlinks(tui: unknown): boolean {
 		return false;
 	}
 }
+
+/** How many lines pi shows of a widget given as a list of lines; it cuts the rest. */
+export const WIDGET_LINES = 10;
+
+/** A widget's lines cut to what pi shows, the last line saying what is left out. */
+export function capWidgetLines(lines: string[], rest: (hidden: number) => string): string[] {
+	return lines.length > WIDGET_LINES ? [...lines.slice(0, WIDGET_LINES - 1), rest(lines.length - (WIDGET_LINES - 1))] : lines;
+}

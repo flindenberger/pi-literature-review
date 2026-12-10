@@ -33,7 +33,7 @@ import { CODE_SEARCHERS } from "../src/codesearch.ts";
 import { codeListTopics } from "../src/config.ts";
 import { listsForTopic } from "../src/sources/ecosystems.ts";
 import { type AuthorMatch, autocompleteAuthors } from "../src/sources/openalex.ts";
-import { hyperlinksSupported, linkFileUrl, piTuiHyperlinks } from "../src/cardtext.ts";
+import { capWidgetLines, hyperlinksSupported, linkFileUrl, piTuiHyperlinks } from "../src/cardtext.ts";
 import { type ResultFilters, sanitizeTermGroups } from "../src/pipeline.ts";
 import {
 	type BlockFormQuery,
@@ -1808,9 +1808,7 @@ export default function literatureSearch(pi: ExtensionAPI) {
 						}, { triggerTurn: false });
 					} else {
 						const digestLines = digest.split("\n");
-						ctx.ui.setWidget(INTAKE_WIDGET, digestLines.length > 16
-							? [...digestLines.slice(0, 15), `... (${digestLines.length - 15} more lines -- full results in the HTML)`]
-							: digestLines);
+						ctx.ui.setWidget(INTAKE_WIDGET, capWidgetLines(digestLines, (hidden) => `... (${hidden} more lines -- full results in the HTML)`));
 					}
 
 					// Second part of stage 1: which papers as PDFs (or later).

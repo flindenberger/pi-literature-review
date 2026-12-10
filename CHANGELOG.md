@@ -6,6 +6,17 @@ All notable changes to this package are listed here. The format follows
 
 ## [Unreleased]
 
+## [0.5.3] - 2026-12-10
+
+### Fixed
+
+- Paper chat and reports failed on hosted models that accept only their
+  default sampling temperature ("temperature is deprecated for this
+  model"). Such a call is now repeated without the setting.
+- Terminal: pi shows at most ten lines of a status block above the input
+  and cut ours off with "... (widget truncated)". The blocks now fit, and
+  their last line says where the full text is.
+
 ## [0.5.2] - 2026-12-09
 
 A steadier PDF viewer, all works of an author, switching between the two
@@ -535,7 +546,8 @@ in the Pi coding agent.
   per-paper summaries, detail questions and an optional review synthesis.
 - Command line for all three stages without Pi.
 
-[Unreleased]: https://github.com/flindenberger/pi-literature-review/compare/v0.5.2...HEAD
+[Unreleased]: https://github.com/flindenberger/pi-literature-review/compare/v0.5.3...HEAD
+[0.5.3]: https://github.com/flindenberger/pi-literature-review/releases/tag/v0.5.3
 [0.5.2]: https://github.com/flindenberger/pi-literature-review/releases/tag/v0.5.2
 [0.5.1]: https://github.com/flindenberger/pi-literature-review/releases/tag/v0.5.1
 [0.5.0]: https://github.com/flindenberger/pi-literature-review/releases/tag/v0.5.0
