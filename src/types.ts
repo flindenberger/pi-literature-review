@@ -88,7 +88,7 @@ export interface SourceScope {
 	blocks?: string[][];
 }
 
-export const VERSION = "0.5.2";
+export const VERSION = "0.5.3";
 
 /**
  * Polite User-Agent. The contact address is configurable and defaults to

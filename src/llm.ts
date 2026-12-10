@@ -276,6 +276,37 @@ async function fetchJsonHttp(
 	return response.json();
 }
 
+/** Models that refused a sampling temperature, by caller key: later calls leave it out at once. */
+const temperatureRefusedBy = new Set<string>();
+
+/**
+ * Runs a model call with its temperature and, when the server refuses the
+ * setting (some hosted models accept only their default and answer 400),
+ * once more without it. The refusal is remembered per key, so the next
+ * calls of a report do not fail first. `refusal` reads a refusal that
+ * came back as a value instead of an exception.
+ */
+export async function withTemperatureFallback<T>(
+	key: string,
+	temperature: number | undefined,
+	call: (temperature: number | undefined) => Promise<T>,
+	refusal: (result: T) => string | undefined = () => undefined,
+): Promise<T> {
+	if (temperature === undefined || temperatureRefusedBy.has(key)) return call(undefined);
+	const namesIt = (message: string | undefined): boolean => /temperature/i.test(message ?? "");
+	let result: T;
+	try {
+		result = await call(temperature);
+	} catch (error) {
+		if (!namesIt(error instanceof Error ? error.message : String(error))) throw error;
+		temperatureRefusedBy.add(key);
+		return call(undefined);
+	}
+	if (!namesIt(refusal(result))) return result;
+	temperatureRefusedBy.add(key);
+	return call(undefined);
+}
+
 function combinedSignal(timeoutMs: number, signal?: AbortSignal): AbortSignal {
 	const timeout = AbortSignal.timeout(timeoutMs);
 	return signal ? AbortSignal.any([signal, timeout]) : timeout;
@@ -329,12 +360,14 @@ export function createBackend(cfg: LlmConfig, fetchJson: FetchJson = fetchJsonHt
 			const onChat = Boolean(cfg.chatModel) && model === cfg.chatModel;
 			const base = onChat ? cfg.chatBaseUrl || generateBase : generateBase;
 			const openai = onChat ? (cfg.chatApi ?? cfg.generateApi ?? cfg.api) === "openai" : generateOpenai;
-			const request = openai
-				? openaiChatRequest(base, model, system, user, opts)
-				: ollamaChatRequest(base, model, system, user, opts);
 			let json: unknown;
 			try {
-				json = await fetchJson(request.url, request.body, combinedSignal(GENERATE_TIMEOUT_MS, signal), headers);
+				json = await withTemperatureFallback(`${base}|${model}`, opts.temperature, (temperature) => {
+					const request = openai
+						? openaiChatRequest(base, model, system, user, { ...opts, temperature })
+						: ollamaChatRequest(base, model, system, user, { ...opts, temperature });
+					return fetchJson(request.url, request.body, combinedSignal(GENERATE_TIMEOUT_MS, signal), headers);
+				});
 			} catch (error) {
 				if (signal?.aborted) throw error;
 				throw failure("generation", model, error);

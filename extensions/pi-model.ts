@@ -18,7 +18,7 @@
 
 import type { ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { browserModel, configuredGenerateModel, llmConfig, notebookModel, thinkingFor } from "../src/config.ts";
-import { createBackend, THINKING_TOKENS, type LlmBackend } from "../src/llm.ts";
+import { createBackend, THINKING_TOKENS, withTemperatureFallback, type LlmBackend } from "../src/llm.ts";
 import { OUTPUT_RESERVE_TOKENS } from "../src/synthesis.ts";
 import type { GenerateCall, ModelProvider } from "../src/provider.ts";
 import { transcript, type NotebookTarget } from "../src/web/nbrelay.ts";
@@ -45,16 +45,19 @@ export async function completeWithPiModel(ctx: ExtensionContext, options: Genera
 	// thinking off; a level is clamped by pi-ai to what the model offers.
 	const level = options.noThinking ? "off" : thinkingFor(options.role ?? "llm");
 	const thinking = level !== "off";
-	const response = await ctx.modelRegistry.streamSimple(model, {
-		systemPrompt: options.system,
-		messages: [{ role: "user", content: options.user, timestamp: Date.now() }],
-	}, {
-		temperature: options.temperature,
-		...(thinking ? { reasoning: level } : {}),
-		maxTokens: (options.maxTokens ?? 512) + (level !== "off" ? THINKING_TOKENS[level] : 0),
-		signal: options.signal,
-		sessionId: sessionIdFor(ctx, model),
-	}).result();
+	// A model that accepts only its default temperature is asked again without one.
+	const response = await withTemperatureFallback(`pi|${model.provider}/${model.id}`, options.temperature, (temperature) =>
+		ctx.modelRegistry.streamSimple(model, {
+			systemPrompt: options.system,
+			messages: [{ role: "user", content: options.user, timestamp: Date.now() }],
+		}, {
+			...(temperature !== undefined ? { temperature } : {}),
+			...(thinking ? { reasoning: level } : {}),
+			maxTokens: (options.maxTokens ?? 512) + (level !== "off" ? THINKING_TOKENS[level] : 0),
+			signal: options.signal,
+			sessionId: sessionIdFor(ctx, model),
+		}).result(),
+	(result) => (result.stopReason === "error" ? result.errorMessage : undefined));
 	if (response.stopReason === "error" || response.stopReason === "aborted") {
 		throw new Error(response.errorMessage || `generation ${response.stopReason}`);
 	}

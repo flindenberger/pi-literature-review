@@ -289,6 +289,26 @@ import {
 	assert.equal((calls[0].body as { chat_template_kwargs?: { enable_thinking?: boolean } }).chat_template_kwargs?.enable_thinking, false);
 }
 
+/* ---------------- a refused temperature ---------------- */
+{
+	const cfg: LlmConfig = { baseUrl: "https://api.example.com", api: "openai", generateModel: "fixed-temp", embedModel: "embed-model" };
+	const sent: Array<number | undefined> = [];
+	const backend = createBackend(cfg, async (_url, body) => {
+		sent.push(body.temperature as number | undefined);
+		if (body.temperature !== undefined) throw new Error('LLM server answered 400: {"message":"`temperature` is deprecated for this model."}');
+		return { choices: [{ message: { content: "fine" } }] };
+	}, () => "off");
+	// Refused once, asked again without it; the next call leaves it out at once.
+	assert.equal(await backend.generate("S", "U", { temperature: 0.2 }), "fine");
+	assert.equal(await backend.generate("S", "U", { temperature: 0.2 }), "fine");
+	assert.deepEqual(sent, [0.2, undefined, undefined]);
+	// Any other failure is reported as before, without a second request.
+	let requests = 0;
+	const down = createBackend({ ...cfg, generateModel: "other" }, async () => { requests++; throw new Error("answered 500"); }, () => "off");
+	await assert.rejects(() => down.generate("S", "U", { temperature: 0.2 }), /answered 500/);
+	assert.equal(requests, 1);
+}
+
 /* ---------------- model lists ---------------- */
 {
 	const { modelListUrl, parseModelList } = await import("./llm.ts");

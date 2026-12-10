@@ -22,7 +22,7 @@
 import { pathToFileURL } from "node:url";
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { Type } from "typebox";
-import { cardLine, hyperlinksSupported, linkFileUrl, piTuiHyperlinks } from "../src/cardtext.ts";
+import { capWidgetLines, cardLine, hyperlinksSupported, linkFileUrl, piTuiHyperlinks } from "../src/cardtext.ts";
 import { configuredGenerateModel, llmConfig } from "../src/config.ts";
 import {
 	type CheckboxItem,
@@ -136,8 +136,6 @@ function wrapText(text: string, width = MAX_LINE): string[] {
 	return lines;
 }
 
-const WIDGET_MAX_LINES = 15;
-
 /** The one deterministic reference-line format shared by widget, cards and
  * digests -- built exclusively from verified record fields. */
 function referenceLine(reference: ReferenceEntry): string {
@@ -171,9 +169,7 @@ function answerWidgetLines(answer: ChatAnswer, scopeLabel: string): string[] {
 		...wrapText(answer.prose),
 		...answer.references.map((reference) => clip(referenceLine(reference))),
 	];
-	return lines.length > WIDGET_MAX_LINES
-		? [...lines.slice(0, WIDGET_MAX_LINES - 1), "... (the full validated answer is in the session protocol)"]
-		: lines;
+	return capWidgetLines(lines, () => "... (the full validated answer is in the session protocol)");
 }
 
 function formatAnswerText(answer: ChatAnswer): string {
@@ -360,9 +356,7 @@ function showReport(pi: ExtensionAPI, ctx: ExtensionContext, report: SynthReport
 	}
 	if (ctx.hasUI) {
 		const lines = wrapText(text);
-		ctx.ui.setWidget(SYNTHESIS_WIDGET, lines.length > WIDGET_MAX_LINES
-			? [...lines.slice(0, WIDGET_MAX_LINES - 1), "... (full report in the HTML / JSON sidecar)"]
-			: lines);
+		ctx.ui.setWidget(SYNTHESIS_WIDGET, capWidgetLines(lines, () => "... (full report in the HTML / JSON sidecar)"));
 		// RPC/web command path: the agent presents the report (custom
 		// messages are invisible there); context gets the verbatim text.
 		if (asMessage) {

@@ -100,4 +100,16 @@ assert.equal(cardLine("*").prefix, "");
 	assert.equal(piTuiHyperlinks({ getCapabilities: () => { throw new Error("x"); } }), false);
 }
 
+// A widget is cut to what pi shows, with our own closing line.
+{
+	const { capWidgetLines, WIDGET_LINES } = await import("./cardtext.ts");
+	const short = ["a", "b"];
+	assert.equal(capWidgetLines(short, () => "x"), short);
+	const long = Array.from({ length: 25 }, (_, i) => `line ${i}`);
+	const cut = capWidgetLines(long, (hidden) => `... (${hidden} more lines)`);
+	assert.equal(cut.length, WIDGET_LINES);
+	assert.equal(cut.at(-1), "... (16 more lines)");
+	assert.equal(cut[8], "line 8");
+}
+
 console.log("cardtext.test.ts: all assertions passed");

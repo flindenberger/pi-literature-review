@@ -18,8 +18,8 @@ authors:
   - family-names: "Lindenberger"
     given-names: "Florian"
     orcid: "https://orcid.org/0009-0008-1759-3515"
-version: "0.5.2"
-date-released: "2026-12-09"
+version: "0.5.3"
+date-released: "2026-12-10"
 license: MIT
 repository-code: "https://github.com/flindenberger/pi-literature-review"
 doi: "10.5281/zenodo.22954995"

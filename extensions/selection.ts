@@ -33,6 +33,7 @@ import {
 } from "../src/selection.ts";
 import { outputRoot } from "../src/output.ts";
 import { contactMailto } from "../src/types.ts";
+import { capWidgetLines, WIDGET_LINES } from "../src/cardtext.ts";
 import { chatLangDefault, installChatLangObserver, runWizard } from "./dialogs.ts";
 
 const SELECTION_WIDGET = "pi-literature-review-selection";
@@ -100,10 +101,10 @@ async function identifiersDialog(
 	return splitIdentifiers(typeof result.identifiers === "string" ? result.identifiers : "");
 }
 
-/** Widgets have no documented height limit and no scrolling -- an oversized
- * list would push the chat off screen. Cap the paper list and clip each
- * line; the full list is always in the report afterwards. */
-const WIDGET_MAX_PAPERS = 15;
+/** Widgets do not scroll and pi cuts them after WIDGET_LINES lines. Cap the
+ * paper list (three head lines above it, one "more" line below) and clip
+ * each line; the full list is always in the report afterwards. */
+const WIDGET_MAX_PAPERS = WIDGET_LINES - 4;
 const WIDGET_MAX_LINE = 110;
 
 function clip(line: string): string {
@@ -350,9 +351,7 @@ export function showSelectionReport(ctx: ExtensionContext, report: string): void
 	const lines = report.split("\n");
 	const browserAt = lines.findIndex((line) => line.startsWith("Open in your browser ("));
 	const ordered = browserAt > 0 ? [...lines.slice(0, 3), ...lines.slice(browserAt), "", ...lines.slice(3, browserAt)] : lines;
-	ctx.ui.setWidget(SELECTION_WIDGET, ordered.length > 18
-		? [...ordered.slice(0, 17), `... (${ordered.length - 17} more lines)`]
-		: ordered);
+	ctx.ui.setWidget(SELECTION_WIDGET, capWidgetLines(ordered, (hidden) => `... (${hidden} more lines)`));
 }
 
 export default function literatureSelection(pi: ExtensionAPI) {
