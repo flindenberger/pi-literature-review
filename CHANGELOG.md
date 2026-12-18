@@ -6,10 +6,20 @@ All notable changes to this package are listed here. The format follows
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-18
+
+The browser interface and its server are split into small modules, with
+browser tests; nothing changes in how the tool is used.
+
 ### Security
 
-- Notebook sandbox (Linux): the logins of AI tools, browsers installed as
-  snap or Flatpak, and command histories are now hidden from notebook code.
+- Stricter sandbox rules for code from notebooks (Linux).
+
+### Changed
+
+- For developers: the page script and the web server are split into
+  modules (module tables in `docs/development.md`), and browser tests run
+  in Chromium and Firefox.
 
 ## [0.5.3] - 2026-12-10
 
@@ -551,7 +561,8 @@ in the Pi coding agent.
   per-paper summaries, detail questions and an optional review synthesis.
 - Command line for all three stages without Pi.
 
-[Unreleased]: https://github.com/flindenberger/pi-literature-review/compare/v0.5.3...HEAD
+[Unreleased]: https://github.com/flindenberger/pi-literature-review/compare/v0.6.0...HEAD
+[0.6.0]: https://github.com/flindenberger/pi-literature-review/releases/tag/v0.6.0
 [0.5.3]: https://github.com/flindenberger/pi-literature-review/releases/tag/v0.5.3
 [0.5.2]: https://github.com/flindenberger/pi-literature-review/releases/tag/v0.5.2
 [0.5.1]: https://github.com/flindenberger/pi-literature-review/releases/tag/v0.5.1
