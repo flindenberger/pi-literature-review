@@ -112,8 +112,19 @@ export async function uvPython(): Promise<string> {
 
 /** Folders and files a notebook never needs and that hold secrets. */
 export function hiddenPaths(home = homedir()): { dirs: string[]; files: string[] } {
-	const dirs = [".ssh", ".gnupg", ".config", ".pi", ".aws", ".azure", ".kube", ".docker", ".mozilla", ".thunderbird", ".local/share/keyrings", ".password-store"].map((dir) => join(home, dir));
-	const files = [".netrc", ".git-credentials", ".npmrc", ".pypirc"].map((file) => join(home, file));
+	const dirs = [
+		// keys and cloud accounts
+		".ssh", ".gnupg", ".config", ".aws", ".azure", ".kube", ".docker", ".pki", ".cert", ".password-store", ".local/share/keyrings", ".local/share/remmina",
+		// AI tools with a login
+		".pi", ".claude", ".codex", ".gemini", ".local/share/opencode",
+		// browsers and mail, also as snap and Flatpak (not all of ~/snap: uv may live there)
+		".mozilla", ".thunderbird", "snap/firefox", "snap/chromium", "snap/brave", "snap/thunderbird", ".var/app",
+	].map((dir) => join(home, dir));
+	const files = [
+		".netrc", ".git-credentials", ".npmrc", ".pypirc", ".claude.json",
+		// typed commands can contain passwords
+		".bash_history", ".zsh_history", ".python_history", ".node_repl_history",
+	].map((file) => join(home, file));
 	return { dirs: dirs.filter((dir) => existsSync(dir)), files: files.filter((file) => existsSync(file)) };
 }
 

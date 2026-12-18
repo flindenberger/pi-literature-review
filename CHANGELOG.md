@@ -6,6 +6,11 @@ All notable changes to this package are listed here. The format follows
 
 ## [Unreleased]
 
+### Security
+
+- Notebook sandbox (Linux): the logins of AI tools, browsers installed as
+  snap or Flatpak, and command histories are now hidden from notebook code.
+
 ## [0.5.3] - 2026-12-10
 
 ### Fixed

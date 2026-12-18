@@ -1,8 +1,11 @@
 /** Offline tests for src/web/nbrelay.ts (marimo's chat to the model) and
  * the pure parts of src/web/marimo.ts (sandbox and start commands). */
 import assert from "node:assert/strict";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { createServer, type IncomingMessage } from "node:http";
 import type { AddressInfo } from "node:net";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { hiddenPaths, marimoArgs, sandboxArgs, terminalCommand } from "./marimo.ts";
 import { appendSystem, contentText, LOOP_LINE_REPEATS, LoopWatch, mergeSystemMessages, THINKING_BUDGET, thinkingLevel, modelsList, relayChat, type RelayEnd, type RelayReply, relayModelNames, shapeRequest, thinkingOf, transcript, type NotebookTarget } from "./nbrelay.ts";
 
@@ -63,6 +66,14 @@ assert.ok(args.indexOf("--tmpfs") < args.indexOf("--bind"), "the store is hidden
 assert.ok(args.includes("--unshare-pid") && args.includes("--die-with-parent"));
 assert.deepEqual(args.slice(args.indexOf("--ro-bind", 2), args.indexOf("--ro-bind", 2) + 3), ["--ro-bind", "/dev/null", "/h/.netrc"]);
 assert.ok(hiddenPaths("/nonexistent-home").dirs.length === 0);
+{
+	// Logins of AI tools, snap browsers and command histories are hidden.
+	const home = mkdtempSync(join(tmpdir(), "plr-home-"));
+	for (const dir of [".claude", "snap/firefox", "snap/astral-uv"]) mkdirSync(join(home, dir), { recursive: true });
+	for (const file of [".claude.json", ".bash_history"]) writeFileSync(join(home, file), "x");
+	assert.deepEqual(hiddenPaths(home), { dirs: [join(home, ".claude"), join(home, "snap/firefox")], files: [join(home, ".claude.json"), join(home, ".bash_history")] });
+	rmSync(home, { recursive: true, force: true });
+}
 const marimo = marimoArgs("vos.py", 1234, "tok");
 assert.deepEqual(marimo.slice(-11), ["edit", "--sandbox", "--watch", "--headless", "--host", "127.0.0.1", "--port", "1234", "--token-password", "tok", "vos.py"]);
 assert.ok(marimo[1].startsWith("pydantic-ai-slim[openai]"));
