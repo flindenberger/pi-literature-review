@@ -9,7 +9,7 @@
 
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { delimiter, join } from "node:path";
 
 import type { ModelProvider } from "../../provider.ts";
 import type { WebDeps, WebServer } from "../server.ts";
@@ -158,6 +158,16 @@ export async function createWorld(): Promise<World> {
 	process.env.XDG_CONFIG_HOME = join(home, "config");
 	process.env.APPDATA = join(home, "config");
 	for (const name of Object.keys(process.env)) if (name.startsWith("PI_LITERATURE_REVIEW_")) delete process.env[name];
+
+	// A stand-in for uv, found first on the PATH: the notebook window opens
+	// on machines without uv too. It only answers --version.
+	const bin = join(home, "bin");
+	mkdirSync(bin);
+	const windows = process.platform === "win32";
+	writeFileSync(join(bin, windows ? "uv.cmd" : "uv"), windows
+		? "@if \"%1\"==\"--version\" (echo uv 0.0.0) else (exit /b 1)\r\n"
+		: "#!/bin/sh\n[ \"$1\" = --version ] && echo 'uv 0.0.0'\n", { mode: 0o755 });
+	process.env.PATH = `${bin}${delimiter}${process.env.PATH ?? ""}`;
 
 	// Requests leave this machine only by mistake: refuse and remember them.
 	const outside: string[] = [];
